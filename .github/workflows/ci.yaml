@@ -1,15 +1,31 @@
+# Every push to main / pull request: lint (ruff), compose file, entrypoint (shellcheck), Dockerfile check, and a
+# dependency audit. The audit also runs weekly for new advisories and opens an issue when it finds one.
 name: CI
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only token by default; jobs that need more ask for it themselves.
 permissions:
   contents: read
+
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # a stuck step ends here instead of holding a runner for six hours
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -20,3 +36,46 @@ jobs:
       - run: shellcheck docker/entrypoint.sh
       - run: docker build --check .
 
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # a stuck step ends here instead of holding a runner for six hours
+    permissions:
+      contents: read
+      # The weekly run opens an issue when it finds an advisory.
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install uv==0.13.7 pip-audit==2.10.1
+      # Resolve the exact versions the image installs (Linux x86_64, Python 3.12) without downloading them: torch
+      # alone is several GB. pip-audit then checks that list against the PyPI/OSV advisory database.
+      - run: >-
+          uv pip compile pyproject.toml --extra dev --python-version 3.12 --python-platform x86_64-manylinux_2_28
+          --quiet --no-header --no-annotate -o audit-requirements.txt
+      # Fails on vulnerabilities only. Ignored advisories, each with the reason it can't affect SubGen:
+      #   PYSEC-2025-194 (CVE-2025-3000, GHSA-rrmf-rvhw-rf47): memory corruption in torch.jit.script. SubGen never
+      #     calls TorchScript; fixed in torch 2.13, which needs CUDA 13 (dependabot.yml keeps torch on 2.10).
+      #     Also dismissed as "not used" in Dependabot alerts.
+      #   PYSEC-2026-139 (CVE-2026-4538): unsafe deserialization in torch's pt2 (torch.export) loader. SubGen loads
+      #     translation models with transformers' from_pretrained and Whisper with CTranslate2, never .pt2 files.
+      #     No fixed torch version yet.
+      # Remove an entry once torch is updated past it.
+      - run: >-
+          pip-audit -r audit-requirements.txt --no-deps --disable-pip --progress-spinner off
+          --ignore-vuln PYSEC-2025-194 --ignore-vuln PYSEC-2026-139
+      # One open issue at a time: a later weekly failure with the issue still open adds nothing.
+      - name: Open an issue for the advisory
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Security audit: vulnerable Python dependency"
+          open="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq 'length')"
+          if [ "$open" != "0" ]; then echo "An audit issue is already open"; exit 0; fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
+            --body "The weekly \`pip-audit\` of SubGen's Python dependencies found a vulnerability: $RUN_URL"

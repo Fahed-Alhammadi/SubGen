@@ -13,6 +13,7 @@ permissions:
 jobs:
   gpu:
     runs-on: [self-hosted, linux, x64, nvidia]
+    timeout-minutes: 30 # a stuck step ends here instead of holding a runner for six hours
     env:
       # Passed through the environment, never pasted into the script, so the input can't inject commands.
       IMAGE: ${{ inputs.image }}

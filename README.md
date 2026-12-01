@@ -343,6 +343,8 @@ Only the admin password is required. See [.env.example](.env.example) for the te
   socket. Starting the container with `user: "1000:1000"` instead skips the step entirely.
 - Keep `.env`, media, models and databases out of Git.
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Please don't open a public issue for it.
+
 ## Backup and restore
 
 **System → Backup** downloads a consistent SQLite snapshot (settings, libraries, jobs, transcripts,
@@ -356,6 +358,7 @@ docker compose pull
 docker compose up -d
 ```
 
+Read [CHANGELOG.md](CHANGELOG.md) before you update: it says what changed and when you need to act.
 Database migrations run automatically on start. Pin a version (`ghcr.io/fahed-alhammadi/subgen:0.9`)
 for reproducible deployments.
 

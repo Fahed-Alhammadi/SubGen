@@ -1,0 +1,124 @@
+# Changelog
+
+What changed in each version of SubGen (the container image `ghcr.io/fahed-alhammadi/subgen`), newest first.
+Read it before you update:
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+Sections marked **Before you update** need an action from you. Each version also has a
+[release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
+
+## 0.9.3 (2026-12-01)
+
+Maintenance release: no change in behaviour. Updates the libraries that download and run local models:
+Transformers 5.23.0 → 5.24.1 and Hugging Face Hub 2.4.0 → 2.5.0.
+
+## 0.9.2 (2026-11-29)
+
+Maintenance release: no change in behaviour. FastAPI 0.163.2 → 0.165.0.
+
+## 0.9.1 (2026-11-20)
+
+**Security updates.** Updated libraries fix 15 security advisories. No change in behaviour.
+
+- python-multipart 0.0.34 (uploads): several denial-of-service and parsing issues.
+- Transformers 5.23 and Hugging Face Hub 2.4 (local translation, model downloads): code-execution and file-write
+  issues when loading models.
+- torch 2.10: code execution through untrusted checkpoint files. It stays on a CUDA 12 build, so the same NVIDIA
+  drivers keep working.
+- FastAPI, Uvicorn, SQLAlchemy and other libraries updated.
+
+## 0.9.0 (2026-11-16)
+
+**Quiet dialogue is no longer skipped, and subtitles are in sync.**
+
+- Surround audio is mixed with the centre (dialogue) channel first, quiet speech is boosted before transcription, and
+  speech detection is more sensitive (threshold 0.35 instead of 0.5). Whispers and quiet lines under music were
+  missed before.
+- When a file's audio starts after the video, the delay is now kept. Before, every subtitle was early by it.
+- Words no longer jump to a line up to several seconds away; lines start where the voice starts (moved by at most
+  0.8 s).
+- On a GPU, a hallucination inside a 30-second piece removes only that sentence, not the whole piece.
+- New settings in **Settings → Transcription**: speech detection threshold, boost quiet speech, focus on the
+  dialogue channel.
+
+Existing subtitles are not redone automatically: regenerate a movie's subtitles to get the improvements. Cached
+transcripts from older versions are not reused, so Whisper runs again.
+
+## 0.8.0 (2026-11-14)
+
+**A simpler setup.** `docker-compose.yaml` and a four-line `.env` are all you edit; only the admin password is
+required.
+
+- `PUID`/`PGID` work from `.env`: the container gives `config/` and `models/` to that user, then runs SubGen as it
+  with no Linux capabilities. Media folders are never touched.
+- `SUBGEN_SECRET_KEY` is optional: a key is generated on first start in `config/secret_key`.
+- Sign-in works over plain HTTP on a LAN; cookies become HTTPS-only automatically behind HTTPS.
+  `SUBGEN_SECURE_COOKIES` is no longer needed.
+- `SUBGEN_TRUSTED_PROXIES` accepts ranges, for example `172.18.0.0/16`.
+- Device, compute type, file stability wait, upload size, free disk space, log detail, session length and login
+  limits moved to **Settings** and apply without a restart.
+
+**Before you update:** nothing is required; old compose and `.env` files keep working. To move to the short files,
+see *Upgrading from 0.7 or earlier* in the [README](README.md). If SubGen ran as root before, subtitles it wrote stay
+owned by root; the README has a command to fix them.
+
+## 0.7.0 (2026-11-13)
+
+**A redesigned interface.** Overview shows the file being subtitled on a media timeline with the pipeline steps;
+Queue, Models and Libraries are comparison tables; Settings has a section menu; the editor's tools are tabs. New
+bundled typefaces (Atkinson Hyperlegible Next and Mono). No API or configuration changes. Reload the browser tab
+after updating.
+
+## 0.6.0 (2026-11-13)
+
+- **MIT License** (was Elastic License 2.0).
+- **Models unload when idle** (Settings → Transcription, default 15 minutes), freeing GPU memory.
+- **Disk space guard:** uploads and model downloads always leave `SUBGEN_MIN_FREE_MB` free (default 1 GB).
+- API: `GET /api/uploads/space` and HTTP 507 when disk space runs low.
+
+## 0.5.0 (2026-11-13)
+
+- Clean URLs (`/queue`, `/editor/12`) instead of `#/…`; old bookmarks are upgraded.
+- Two-factor sign-in from **Settings → Security**.
+- Default models (Whisper Small, NLLB-200 600M) install themselves; switching models offers to delete the old one.
+- Right-to-left subtitles start each line with a right-to-left marker, so punctuation stays on the correct side.
+
+**Before you update:** the first start downloads about 3 GB of models. Offline servers: set
+`SUBGEN_AUTO_INSTALL_MODELS=false` and copy models in. `SUBGEN_WHISPER_MODEL` and `SUBGEN_TRANSLATION_MODEL` are no
+longer read; choose models on the **Models** page.
+
+## 0.4.0 (2026-11-13)
+
+A full rebuild of the subtitle pipeline, API and web interface: cached transcripts reused for every language, a new
+subtitle-quality engine (re-segmentation, line wrapping, hallucination filtering), sentence-based translation,
+requests rejected before their bodies are read when signed out or too large, a strict Content Security Policy, and a
+new web interface without a build step.
+
+## 0.3.1 (2026-11-13)
+
+- Fix the smoke test for the published container image.
+
+## 0.3.0 (2026-11-13)
+
+- Pre-1.0 control and security features completed; better deployment and first-run documentation.
+
+## 0.2.0 (2026-11-13)
+
+- Install, select and test models and translation providers from the web interface.
+- The machine-learning runtime loads only when a job runs.
+
+## 0.1.2 (2026-11-13)
+
+- Licensed under the Elastic License 2.0; documentation for the container release.
+
+## 0.1.1 (2026-11-13)
+
+- License and documentation updates.
+
+## 0.1.0 (2026-11-13)
+
+First public release: a self-hosted subtitle generator for media libraries, using faster-whisper for transcription
+and local models for translation.
