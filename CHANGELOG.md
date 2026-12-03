@@ -10,6 +10,16 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
+## 0.9.4 (2026-12-03)
+
+**Smaller image.** The image no longer starts from NVIDIA's CUDA base image. PyTorch already ships the CUDA 12.8
+libraries Whisper needs (cuBLAS, cuDNN 9), so they were in the image twice. This saves about 4.4 GB on disk.
+No change in behaviour.
+
+- The host still needs the NVIDIA driver and the NVIDIA Container Toolkit for GPU use, as before; `gpus: all` in
+  `docker-compose.yaml` stays the same.
+- After updating, you can free the space of the old image with `docker image prune` (removes unused images only).
+
 ## 0.9.3 (2026-12-01)
 
 Maintenance release: no change in behaviour. Updates the libraries that download and run local models:
