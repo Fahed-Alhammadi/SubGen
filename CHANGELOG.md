@@ -10,6 +10,13 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
+## 0.9.5 (2026-12-04)
+
+**Docker secrets.** `SUBGEN_ADMIN_PASSWORD_FILE`, `SUBGEN_ADMIN_USERNAME_FILE`, `SUBGEN_SECRET_KEY_FILE` and
+`SUBGEN_TOTP_SECRET_FILE` read the value from a file such as `/run/secrets/…`. The container reads the file
+before switching to `PUID`, so a root-only secret works. Setting a variable and its `_FILE` together is refused.
+If you load a secret into the environment with your own `entrypoint:` override, you can drop it.
+
 ## 0.9.4 (2026-12-03)
 
 **Smaller image.** The image no longer starts from NVIDIA's CUDA base image. PyTorch already ships the CUDA 12.8

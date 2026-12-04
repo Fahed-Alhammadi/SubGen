@@ -8,6 +8,26 @@
 # The media folders are never touched: SubGen only adds subtitle files there.
 set -eu
 
+# SUBGEN_<NAME>_FILE (Docker/Compose secrets): read the file here, while still root, so a secret only root
+# can read still works after the switch to PUID. SubGen itself also understands these variables.
+cr=$(printf '\r')
+for name in SUBGEN_ADMIN_USERNAME SUBGEN_ADMIN_PASSWORD SUBGEN_SECRET_KEY SUBGEN_TOTP_SECRET; do
+    eval "file=\${${name}_FILE:-}"
+    [ -n "$file" ] || continue
+    eval "value=\${${name}:-}"
+    if [ -n "$value" ]; then
+        echo "subgen: set either $name or ${name}_FILE, not both" >&2
+        exit 64
+    fi
+    if ! value=$(cat -- "$file"); then
+        echo "subgen: ${name}_FILE: cannot read $file" >&2
+        exit 1
+    fi
+    export "$name=${value%"$cr"}"
+    unset "${name}_FILE"
+done
+unset cr file value name
+
 if [ "$(id -u)" != "0" ]; then
     exec "$@"
 fi

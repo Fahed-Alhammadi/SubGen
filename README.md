@@ -320,6 +320,27 @@ Only the admin password is required. See [.env.example](.env.example) for the te
 | `SUBGEN_TOTP_SECRET` | Enforce two-factor sign-in with this Base32 secret instead of enabling it in Settings |
 | `SUBGEN_AUTO_INSTALL_MODELS` | Install the selected models when missing (default `true`; set `false` offline) |
 | `SUBGEN_WORKSPACE_DIR` | Studio upload storage (default `/config/workspace`) |
+| `SUBGEN_ADMIN_PASSWORD_FILE` and the other `…_FILE` variables | Read the value from a file instead, for Docker secrets. Works for `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `SECRET_KEY` and `TOTP_SECRET`; set either the variable or its `_FILE`, not both |
+
+### Docker secrets
+
+Keep the password out of `.env` by pointing SubGen at a secret file. The file is read at startup before
+SubGen switches to `PUID`, so it may be readable by root only.
+
+```yaml
+services:
+  subgen:
+    # ... as above
+    environment:
+      SUBGEN_ADMIN_PASSWORD_FILE: /run/secrets/subgen_admin_password
+    secrets: [subgen_admin_password]
+
+secrets:
+  subgen_admin_password:
+    file: ./secrets/admin_password.txt   # one line; a trailing newline is ignored
+```
+
+Then remove `SUBGEN_ADMIN_PASSWORD` from `.env`.
 
 ### Reverse proxy
 

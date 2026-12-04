@@ -5,7 +5,7 @@ import secrets
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("subgen")
@@ -17,6 +17,8 @@ COMPUTE_TYPES = ("auto", "float16", "bfloat16", "int8_float16", "int8_bfloat16",
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 _LOG_ALIASES = {"WARN": "WARNING", "CRITICAL": "ERROR", "FATAL": "ERROR"}
 SECRET_KEY_FILE = "secret_key"
+# Settings that can also be read from a file named in SUBGEN_<NAME>_FILE (Docker/Compose secrets).
+FILE_SETTINGS = ("admin_username", "admin_password", "secret_key", "totp_secret")
 
 
 class Settings(BaseSettings):
@@ -57,6 +59,31 @@ class Settings(BaseSettings):
     # Download the selected (default) models on first start when they are missing.
     auto_install_models: bool = True
     log_level: str = "INFO"
+    # SUBGEN_<NAME>_FILE: path of a file holding the value instead (for example /run/secrets/...).
+    admin_username_file: Path | None = Field(default=None, exclude=True, repr=False)
+    admin_password_file: Path | None = Field(default=None, exclude=True, repr=False)
+    secret_key_file: Path | None = Field(default=None, exclude=True, repr=False)
+    totp_secret_file: Path | None = Field(default=None, exclude=True, repr=False)
+
+    @model_validator(mode="before")
+    @classmethod
+    def read_secret_files(cls, data: object) -> object:
+        """Fill SUBGEN_X from the file named in SUBGEN_X_FILE; setting both is a mistake, so it is refused."""
+        if not isinstance(data, dict):
+            return data
+        for name in FILE_SETTINGS:
+            path = data.get(f"{name}_file")
+            if path in (None, ""):
+                continue
+            env = f"SUBGEN_{name.upper()}"
+            if data.get(name) not in (None, ""):
+                raise ValueError(f"set either {env} or {env}_FILE, not both")
+            try:
+                value = Path(path).read_text(encoding="utf-8")
+            except OSError as exc:
+                raise ValueError(f"{env}_FILE: cannot read {path} ({exc.strerror or exc})") from None
+            data = {**data, name: value.rstrip("\r\n")}
+        return data
 
     @field_validator("admin_password")
     @classmethod
