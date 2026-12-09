@@ -10,10 +10,12 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
-## Unreleased
+## 0.9.6 (2026-12-09)
 
 **Ubuntu 26.04 and Python 3.14.** The image now uses Ubuntu 26.04 LTS (Python 3.14, ffmpeg 8.0) instead of
-24.04 (Python 3.12, ffmpeg 7). Same package versions, same image size, no change in behaviour or settings.
+24.04 (Python 3.12, ffmpeg 7). Same image size, no change in behaviour or settings.
+
+**Dependency updates.** FastAPI 0.165.1, Uvicorn 0.55.0, pydantic-settings 2.16.4, Transformers 5.26.0.
 
 ## 0.9.5 (2026-12-04)
 
