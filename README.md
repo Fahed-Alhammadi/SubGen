@@ -428,7 +428,7 @@ Website/               Project website (GitHub Pages)
 ## Development
 
 ```bash
-uv venv --python 3.12 .venv
+uv venv --python 3.14 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 export SUBGEN_ADMIN_PASSWORD=dev-password-123 SUBGEN_CONFIG_DIR=./data/config \
        SUBGEN_MODEL_DIR=./data/models SUBGEN_MEDIA_ROOT=./media
@@ -436,8 +436,8 @@ export SUBGEN_ADMIN_PASSWORD=dev-password-123 SUBGEN_CONFIG_DIR=./data/config \
 .venv/bin/ruff check .
 ```
 
-`ffmpeg` and `ffprobe` must be on `PATH`. The frontend has no build step: edit `subgen/static/` and
-reload.
+Python 3.12 or newer works; the image and CI use 3.14. `ffmpeg` and `ffprobe` must be on `PATH`.
+The frontend has no build step: edit `subgen/static/` and reload.
 
 ## Contributing
 
