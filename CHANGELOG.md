@@ -10,6 +10,11 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
+## Unreleased
+
+**Ubuntu 26.04 and Python 3.14.** The image now uses Ubuntu 26.04 LTS (Python 3.14, ffmpeg 8.0) instead of
+24.04 (Python 3.12, ffmpeg 7). Same package versions, same image size, no change in behaviour or settings.
+
 ## 0.9.5 (2026-12-04)
 
 **Docker secrets.** `SUBGEN_ADMIN_PASSWORD_FILE`, `SUBGEN_ADMIN_USERNAME_FILE`, `SUBGEN_SECRET_KEY_FILE` and

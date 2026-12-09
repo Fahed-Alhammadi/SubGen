@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
       - run: pip install ruff==0.14.5
       - run: ruff check .
@@ -49,12 +49,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: pip install uv==0.13.7 pip-audit==2.10.1
-      # Resolve the exact versions the image installs (Linux x86_64, Python 3.12) without downloading them: torch
+      # Resolve the exact versions the image installs (Linux x86_64, Python 3.14) without downloading them: torch
       # alone is several GB. pip-audit then checks that list against the PyPI/OSV advisory database.
       - run: >-
-          uv pip compile pyproject.toml --extra dev --python-version 3.12 --python-platform x86_64-manylinux_2_28
+          uv pip compile pyproject.toml --extra dev --python-version 3.14 --python-platform x86_64-manylinux_2_28
           --quiet --no-header --no-annotate -o audit-requirements.txt
       # Fails on vulnerabilities only. Ignored advisories, each with the reason it can't affect SubGen:
       #   PYSEC-2025-194 (CVE-2025-3000, GHSA-rrmf-rvhw-rf47): memory corruption in torch.jit.script. SubGen never
