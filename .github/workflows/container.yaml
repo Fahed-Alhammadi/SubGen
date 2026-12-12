@@ -33,23 +33,19 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=raw,value=latest
-      - id: build
+      - name: Build and push the untagged candidate by digest
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          outputs: type=image,name=ghcr.io/fahed-alhammadi/subgen,push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: mode=max
           sbom: true
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ghcr.io/${{ github.repository }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-      - name: Smoke test published image
+      - name: Smoke test the candidate
         # Same settings as docker-compose.yaml: only the password, hardened, PUID/PGID 1000 by default.
         run: |
           docker run -d --name subgen-smoke -p 127.0.0.1:18080:8080 \
@@ -72,5 +68,28 @@ jobs:
           done
           docker logs subgen-smoke
           exit 1
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/fahed-alhammadi/subgen
+          subject-digest: ${{ steps.build.outputs.digest }}
+      - name: Promote the tested digest to release tags
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo '::error::Missing or invalid image digest'; exit 1; }
+          args=()
+          tags=()
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            tags+=("$tag")
+            args+=(--tag "$tag")
+          done <<< "$TAGS"
+          ((${#tags[@]})) || { echo '::error::No release tags generated'; exit 1; }
+          docker buildx imagetools create --prefer-index=false "${args[@]}" "ghcr.io/fahed-alhammadi/subgen@$DIGEST"
+          for tag in "${tags[@]}"; do
+            got="$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -er .digest)"
+            [ "$got" = "$DIGEST" ] || { echo "::error::$tag is $got, expected $DIGEST"; exit 1; }
+          done
       - if: always()
         run: docker rm -f subgen-smoke 2>/dev/null || true
