@@ -9,16 +9,16 @@ description = "Offline-first subtitle generation for self-hosted media libraries
 requires-python = ">=3.12"
 license = {text = "MIT"}
 dependencies = [
-  "fastapi==0.165.1",
-  "uvicorn[standard]==0.55.0",
-  "sqlalchemy==2.1.9",
+  "fastapi==0.167.0",
+  "uvicorn[standard]==0.56.0",
+  "sqlalchemy==2.1.10",
   "pydantic-settings==2.16.4",
   "pwdlib[argon2]==0.4.2",
   "python-multipart==0.0.34",
   "itsdangerous==2.2.0",
   "faster-whisper==1.2.1",
-  "transformers==5.26.0",
-  "huggingface-hub==2.5.0",
+  "transformers==5.27.0",
+  "huggingface-hub==2.7.0",
   "sentencepiece==0.2.3",
   "torch==2.10.0",
   "pysubs2==1.9.1",
