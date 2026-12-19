@@ -25,5 +25,3 @@ __pycache__/
 data/
 media/
 
-# Private tests (owner's choice)
-tests/

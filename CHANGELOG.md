@@ -10,6 +10,13 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
+## Unreleased
+
+**The test suite is now in the repository.**
+
+- The 525 pytest tests in `tests/` were kept out of git until now. Anyone building from source can run them with `pytest`.
+- The tests make a fresh secret key on each run instead of a fixed one in the code.
+
 ## 0.9.6 (2026-12-09)
 
 **Ubuntu 26.04 and Python 3.14.** The image now uses Ubuntu 26.04 LTS (Python 3.14, ffmpeg 8.0) instead of
