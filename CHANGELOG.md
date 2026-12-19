@@ -16,6 +16,7 @@ Sections marked **Before you update** need an action from you. Each version also
 
 - The 525 pytest tests in `tests/` were kept out of git until now. Anyone building from source can run them with `pytest`.
 - The tests make a fresh secret key on each run instead of a fixed one in the code.
+- CI runs the whole suite on every push and pull request, including the audio tests.
 
 ## 0.9.6 (2026-12-09)
 

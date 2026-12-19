@@ -1,5 +1,5 @@
-# Every push to main / pull request: lint (ruff), compose file, entrypoint (shellcheck), Dockerfile check, and a
-# dependency audit. The audit also runs weekly for new advisories and opens an issue when it finds one.
+# Every push to main / pull request: lint (ruff), the pytest suite, compose file, entrypoint (shellcheck), Dockerfile
+# check, and a dependency audit. The audit also runs weekly for new advisories and opens an issue when it finds one.
 name: CI
 on:
   pull_request:
@@ -35,6 +35,29 @@ jobs:
       - run: cp .env.example .env && docker compose config --quiet
       - run: shellcheck docker/entrypoint.sh
       - run: docker build --check .
+
+  pytest:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # a stuck step ends here instead of holding a runner for six hours
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+      # ffmpeg runs the audio tests (they skip without it).
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+      # The CPU build of torch (about 200 MB instead of several GB of CUDA libraries): the tests never use a GPU.
+      # Same version as pyproject.toml; only torch comes from the PyTorch index, everything else from PyPI.
+      - run: |
+          torch="$(sed -n 's/^ *"torch==\([^"]*\)",$/\1/p' pyproject.toml)"
+          test -n "$torch"
+          pip install "torch==$torch" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e '.[dev]'
+      - run: python -m pytest -q
 
   audit:
     runs-on: ubuntu-latest
