@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "subgen"
-version = "0.9.8"
+version = "0.9.9"
 description = "Offline-first subtitle generation for self-hosted media libraries"
 requires-python = ">=3.12"
 license = {text = "MIT"}
@@ -20,11 +20,14 @@ dependencies = [
   "transformers==5.27.0",
   "huggingface-hub==2.7.0",
   "sentencepiece==0.2.3",
-  "torch==2.10.0",
+  "torch==2.16.0",
   "pysubs2==1.9.1",
 ]
 
 [project.optional-dependencies]
+# CUDA 12 cuBLAS and cuDNN for faster-whisper: CTranslate2 is built for CUDA 12, while torch brings CUDA 13.
+# Only the image installs them (Dockerfile); the tests and CPU-only installs don't need them.
+cuda12 = ["nvidia-cublas-cu12==12.9.3.13", "nvidia-cudnn-cu12==9.29.0.40"]
 dev = ["httpx==0.29.0", "pytest==9.2.0", "ruff==0.14.5"]
 
 [tool.hatch.build.targets.wheel]

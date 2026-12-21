@@ -10,6 +10,33 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
+## 0.9.9 (2026-12-21)
+
+**PyTorch 2.16 on CUDA 13, with CUDA 12 kept for transcription.** No change in subtitles, settings or the files
+you edit.
+
+**Before you update:** for translation on the GPU, the host needs NVIDIA driver 580 or newer (`nvidia-smi` shows
+the version). With an older driver nothing breaks: transcription still runs on the GPU and translation runs on
+the CPU, and the log says so.
+
+**Before you update (OPUS-MT):** if you translate with an OPUS-MT model (`Helsinki-NLP/opus-mt-*`), the server needs
+internet access the first time a job uses it after the update (see below).
+
+**Two CUDA versions in one image.** PyTorch, which runs local translation, moves from 2.10 to 2.16, which is
+built for CUDA 13. faster-whisper (CTranslate2) is still built for CUDA 12, so the image now carries the CUDA 12
+cuBLAS and cuDNN libraries for it as well.
+
+**Security.** PyTorch 2.16 fixes the two PyTorch advisories the security check had been set to ignore
+(PYSEC-2025-194 in TorchScript and PYSEC-2026-139 in the `torch.export` loader). SubGen used neither, and the check
+now runs with no exceptions.
+
+**OPUS-MT models move to safetensors.** PyTorch 2.16 no longer loads weight files in its old pre-2019 format,
+because it can't read them safely, and every OPUS-MT model ships only that format. SubGen now downloads the
+safetensors copy that Hugging Face's conversion bot published on the model, after checking it was made from the
+same weights. An OPUS-MT model you already have gets it the first time a job uses it, and the old file is
+removed. A model that only has the old format and no such copy can't be installed any more; NLLB-200 and M2M100
+are not affected.
+
 ## 0.9.8 (2026-12-21)
 
 **An About page.** No change in subtitles, settings or the files you edit.
