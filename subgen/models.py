@@ -133,7 +133,7 @@ def _plan(repo_id: str) -> tuple[list[str] | None, int | None]:
         from huggingface_hub import HfApi
 
         info = HfApi().model_info(repo_id, files_metadata=True)
-    except Exception as exc:  # network or missing repo; snapshot_download reports the real error
+    except Exception as exc:  # noqa: BLE001 - network or missing repo; snapshot_download reports the real error
         logger.info("Could not read metadata for %s: %s", repo_id, exc)
         return None, None
     files = {s.rfilename: (s.size or 0) for s in info.siblings or []}
@@ -256,7 +256,7 @@ def _download(item: Download) -> None:
         staging.replace(target)
         item.downloaded_bytes = item.total_bytes or _directory_size(target)
         item.status = "completed"
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - any failure ends the download and is shown on the Models page
         logger.warning("Model download failed for %s: %s", item.repo_id, exc)
         item.status, item.error = "failed", str(exc)[:1000]
         shutil.rmtree(staging, ignore_errors=True)

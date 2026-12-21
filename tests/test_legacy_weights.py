@@ -3,6 +3,7 @@ that Hugging Face's conversion bot published as a pull request on the model."""
 
 from pathlib import Path
 from types import SimpleNamespace
+from typing import ClassVar
 
 import pytest
 
@@ -145,8 +146,8 @@ class TestInstalledModels:
         monkeypatch.setattr(pipeline, "HuggingFaceTranslator", lambda path, device, batch: ("loaded", path))
         return tmp_path
 
-    values = {"translation_provider": "huggingface", "translation_model": "Helsinki-NLP/opus-mt-mul-en",
-              "translation_batch_size": 8}
+    values: ClassVar[dict] = {"translation_provider": "huggingface", "translation_model": "Helsinki-NLP/opus-mt-mul-en",
+                              "translation_batch_size": 8}
 
     def test_converted_then_loaded(self, installed, hub):
         hub(FakeHub(main={"pytorch_model.bin": "w1"},

@@ -44,7 +44,7 @@ def ffmpeg_version() -> str | None:
     if not binary:
         return None
     try:
-        output = subprocess.run([binary, "-version"], capture_output=True, text=True, timeout=10).stdout
+        output = subprocess.run([binary, "-version"], capture_output=True, text=True, timeout=10, check=False).stdout
     except (OSError, subprocess.SubprocessError):
         return None
     parts = output.split()
@@ -159,7 +159,7 @@ def load_audio(
         *(["-t", str(int(max_seconds))] if max_seconds else []),
         "-f", "f32le", "-acodec", "pcm_f32le", "-",
     ]
-    completed = subprocess.run(command, capture_output=True, timeout=6 * 3600)
+    completed = subprocess.run(command, capture_output=True, timeout=6 * 3600, check=False)  # checked below
     if completed.returncode != 0 or not completed.stdout:
         message = completed.stderr.decode(errors="replace").strip().splitlines()
         reason = message[-1] if message else "no audio decoded"

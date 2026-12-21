@@ -28,7 +28,7 @@ dependencies = [
 # CUDA 12 cuBLAS and cuDNN for faster-whisper: CTranslate2 is built for CUDA 12, while torch brings CUDA 13.
 # Only the image installs them (Dockerfile); the tests and CPU-only installs don't need them.
 cuda12 = ["nvidia-cublas-cu12==12.9.3.13", "nvidia-cudnn-cu12==9.29.0.40"]
-dev = ["httpx==0.29.0", "pytest==9.2.0", "ruff==0.14.5"]
+dev = ["httpx==0.29.0", "pytest==9.2.0", "ruff==0.17.8"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["subgen"]
@@ -39,4 +39,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.ruff.lint]
+# Ruff's import sorter writes one name per line; SubGen keeps short grouped import lists instead.
+ignore = ["I001"]
 

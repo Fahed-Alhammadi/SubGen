@@ -91,7 +91,7 @@ class TestModels:
         assert models.ensure_selected_models({"whisper": models.DEFAULT_WHISPER_MODEL, "translation": None}) == []
 
 
-RLE = "‫"
+RLE = "\u202b"  # right-to-left embedding, written as an escape so it stays visible
 
 
 class TestRightToLeft:

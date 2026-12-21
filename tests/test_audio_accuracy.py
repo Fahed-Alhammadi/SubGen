@@ -2,6 +2,7 @@
 
 import shutil
 import subprocess
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -94,7 +95,7 @@ def test_speech_clips_never_exceed_thirty_seconds():
     clips = pipeline.speech_clips(regions, duration=200.0)
     assert all(end - start <= pipeline.CLIP_SECONDS for start, end in clips)
     assert clips[0][0] == 0.0 and clips[-1][1] == pytest.approx(99.0 + pipeline.CLIP_PAD)
-    for previous, current in zip(clips, clips[1:]):
+    for previous, current in pairwise(clips):
         assert current[0] >= previous[1]
 
 

@@ -23,7 +23,7 @@ from .settings_store import all_values, current
 from .subtitles import write_subtitles
 
 logger = logging.getLogger(__name__)
-__all__ = ["recover_interrupted_jobs", "worker_loop", "worker_state", "JobCancelled"]
+__all__ = ["JobCancelled", "recover_interrupted_jobs", "worker_loop", "worker_state"]
 RECOVERED = "Recovered after application restart"
 
 

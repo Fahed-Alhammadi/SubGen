@@ -113,7 +113,7 @@ def _cuda_available() -> bool:
             import ctranslate2
 
             _cuda_devices = ctranslate2.get_cuda_device_count()
-        except Exception:  # pragma: no cover - ctranslate2 is a hard dependency of faster-whisper
+        except Exception:  # noqa: BLE001  # pragma: no cover - ctranslate2 is a hard dependency of faster-whisper
             _cuda_devices = 0
     return _cuda_devices > 0
 

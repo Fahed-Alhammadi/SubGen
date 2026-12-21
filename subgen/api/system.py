@@ -5,6 +5,7 @@ import subprocess
 import threading
 import uuid
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, PlainTextResponse
@@ -32,7 +33,7 @@ def _gpus() -> list[dict[str, object]]:
     try:
         output = subprocess.run(
             [binary, "--query-gpu=name,memory.total,memory.used", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=10, check=False,
         ).stdout
     except (OSError, subprocess.SubprocessError):
         return []
@@ -133,7 +134,7 @@ def backup():
 
 
 @router.post("/api/restore", status_code=202)
-async def restore(backup_file: UploadFile = File()):
+async def restore(backup_file: Annotated[UploadFile, File()]):
     if not _restore_lock.acquire(blocking=False):
         raise HTTPException(409, "A restore is already in progress")
     config_dir = get_settings().config_dir

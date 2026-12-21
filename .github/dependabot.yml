@@ -14,8 +14,6 @@ updates:
       # catch that. Bump it by hand and check a job on an NVIDIA GPU; patch releases still come in the group.
       - dependency-name: torch
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      # ruff is pinned to 0.14.5 on purpose (newer versions report 21 old findings; CI installs 0.14.5).
-      - dependency-name: ruff
     groups:
       python-minor:
         update-types: [minor, patch]

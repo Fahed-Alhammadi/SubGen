@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import pytest
 
 from subgen.segmentation import (
@@ -23,7 +25,7 @@ def segment(text: str, **kwargs) -> Segment:
 def assert_no_overlaps(cues: list[Cue], min_gap: int) -> None:
     for cue in cues:
         assert cue.end_ms > cue.start_ms
-    for previous, current in zip(cues, cues[1:]):
+    for previous, current in pairwise(cues):
         assert current.start_ms - previous.end_ms >= min_gap
 
 

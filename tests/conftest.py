@@ -42,12 +42,12 @@ os.environ.update({
 })
 (_ROOT / "media").mkdir(parents=True, exist_ok=True)
 
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
+import pytest
+from fastapi.testclient import TestClient
 
-from subgen import main, security, settings_store  # noqa: E402
-from subgen.config import get_settings  # noqa: E402
-from subgen.db import Base, Job, JobStatus, Library, Media, SessionLocal, engine, init_db  # noqa: E402
+from subgen import main, security, settings_store
+from subgen.config import get_settings
+from subgen.db import Base, Job, JobStatus, Library, Media, SessionLocal, engine, init_db
 
 MEDIA_ROOT = get_settings().media_root.resolve()
 OLD = 3600  # seconds; files this old pass the scanner's "stable file" check

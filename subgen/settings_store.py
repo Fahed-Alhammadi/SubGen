@@ -232,7 +232,7 @@ def _parse(item: Field, raw: Any) -> Any:
     if raw is None:
         raw = ""
     if not isinstance(raw, str):
-        raise ValueError("must be text")
+        raise ValueError("must be text")  # noqa: TRY004 - shown to the user as a 422 like every other check
     value = raw.strip() if item.type not in {"text", "secret"} else raw
     if len(value) > item.max_length:
         raise ValueError(f"must be at most {item.max_length} characters")
@@ -355,7 +355,7 @@ def apply_log_level() -> None:
     """Use the saved log level (the environment only sets the level until Settings are read)."""
     try:
         level = current()["log_level"]
-    except Exception:  # the database may not exist yet during the first import
+    except Exception:  # noqa: BLE001 - the database may not exist yet during the first import
         return
     logging.getLogger().setLevel(level)
 

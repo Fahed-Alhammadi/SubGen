@@ -30,7 +30,8 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-      - run: pip install ruff==0.14.5
+      # The ruff version pinned in pyproject.toml (Dependabot updates it there).
+      - run: pip install "$(grep -o '"ruff==[0-9.]*"' pyproject.toml | tr -d '"')"
       - run: ruff check .
       - run: cp .env.example .env && docker compose config --quiet
       - run: shellcheck docker/entrypoint.sh

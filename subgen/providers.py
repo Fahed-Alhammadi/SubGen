@@ -24,7 +24,7 @@ def request_json(url: str, payload: dict | None = None, timeout: int = 30, heade
         raise ValueError("Provider URL must start with http:// or https://")
     data = json.dumps(payload).encode() if payload is not None else None
     request = Request(url, data=data, headers={"Content-Type": "application/json", **(headers or {})})
-    with urlopen(request, timeout=timeout) as response:  # noqa: S310 - administrator configured URL
+    with urlopen(request, timeout=timeout) as response:
         return json.loads(response.read())
 
 
@@ -67,7 +67,7 @@ class HuggingFaceTranslator(Translator):
         logger.info("Loaded %s translation model from %s on %s", self.family, model_path, device)
 
     def _marian_pair(self) -> tuple[str | None, str | None]:
-        match = re.search(r"opus-mt-([a-z]{2,3}(?:_[a-z]+)?)-([a-z]{2,3}(?:_[a-z]+)?)$", Path(self.path).name, re.I)
+        match = re.search(r"opus-mt-([a-z]{2,3}(?:_[a-z]+)?)-([a-z]{2,3}(?:_[a-z]+)?)$", Path(self.path).name, re.IGNORECASE)
         if not match:
             return None, None
         return languages.normalize(match.group(1)), languages.normalize(match.group(2))
