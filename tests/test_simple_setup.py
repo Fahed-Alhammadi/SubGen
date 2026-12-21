@@ -313,6 +313,12 @@ class TestSecretFiles:
         with pytest.raises(ValidationError, match="SUBGEN_ADMIN_PASSWORD_FILE: cannot read"):
             Settings(_env_file=None)
 
+    def test_empty_file_is_refused(self, clean_env, tmp_path):
+        (tmp_path / "pw").write_text("\r\n")
+        clean_env.setenv("SUBGEN_ADMIN_PASSWORD_FILE", str(tmp_path / "pw"))
+        with pytest.raises(ValidationError, match="SUBGEN_ADMIN_PASSWORD_FILE: .* is empty"):
+            Settings(_env_file=None)
+
     def test_short_password_in_file_is_still_rejected(self, clean_env, tmp_path):
         (tmp_path / "pw").write_text("short\n")
         clean_env.setenv("SUBGEN_ADMIN_PASSWORD_FILE", str(tmp_path / "pw"))

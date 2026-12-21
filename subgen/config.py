@@ -82,7 +82,10 @@ class Settings(BaseSettings):
                 value = Path(path).read_text(encoding="utf-8")
             except OSError as exc:
                 raise ValueError(f"{env}_FILE: cannot read {path} ({exc.strerror or exc})") from None
-            data = {**data, name: value.rstrip("\r\n")}
+            value = value.rstrip("\r\n")
+            if not value:
+                raise ValueError(f"{env}_FILE: {path} is empty")
+            data = {**data, name: value}
         return data
 
     @field_validator("admin_password")

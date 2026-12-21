@@ -1,29 +1,56 @@
-<div align="center">
+<p align="center"><img src="Website/favicon.svg" alt="" width="88"></p>
 
-<h1>SubGen</h1>
+<h1 align="center">SubGen</h1>
 
-<p><strong>Private, local subtitle generation for self-hosted media libraries</strong></p>
+<p align="center"><strong>Private, local subtitle generation for self-hosted media libraries.</strong><br>Transcribe, translate and write subtitles on your own server.</p>
 
-<p>
-  <a href="https://github.com/Fahed-Alhammadi/SubGen/actions/workflows/ci.yaml"><img src="https://github.com/Fahed-Alhammadi/SubGen/actions/workflows/ci.yaml/badge.svg" alt="CI status"></a>
+<p align="center">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/release/Fahed-Alhammadi/SubGen?label=release&color=2563EB" alt="Latest release"></a>
+  <a href="https://github.com/Fahed-Alhammadi/SubGen/actions/workflows/ci.yaml"><img src="https://github.com/Fahed-Alhammadi/SubGen/actions/workflows/ci.yaml/badge.svg?branch=main" alt="CI status"></a>
   <a href="https://github.com/Fahed-Alhammadi/SubGen/actions/workflows/container.yaml"><img src="https://github.com/Fahed-Alhammadi/SubGen/actions/workflows/container.yaml/badge.svg" alt="Container build status"></a>
-  <a href="https://github.com/Fahed-Alhammadi/SubGen/pkgs/container/subgen"><img src="https://img.shields.io/badge/GHCR-subgen-blue?logo=docker" alt="GitHub Container Registry"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
+  <a href="https://github.com/Fahed-Alhammadi/SubGen/pkgs/container/subgen"><img src="https://img.shields.io/badge/GHCR-subgen-2563EB?logo=docker&logoColor=white" alt="GitHub Container Registry"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2563EB" alt="MIT License"></a>
 </p>
 
-<p><a href="https://fahed-alhammadi.github.io/SubGen/">Website</a> · <a href="#quick-start">Quick start</a> · <a href="docs/API.md">API reference</a></p>
+<p align="center">
+  <a href="https://fahed-alhammadi.github.io/SubGen/">Website</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#features">Features</a> ·
+  <a href="CHANGELOG.md">What's new</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="docs/API.md">API</a>
+</p>
 
-</div>
+<p align="center"><img src="screenshots/web/dashboard.png" alt="The SubGen overview: the job being subtitled shown on a media timeline, the queue, and recent results." width="860"></p>
 
 SubGen watches your media libraries, transcribes speech with
 [faster-whisper](https://github.com/SYSTRAN/faster-whisper), translates it with local models, and
 writes readable subtitle sidecars (`Movie (2024).ar.srt`) beside each file. Everything runs on your own
 server. One container image works on CPU and NVIDIA GPUs.
 
-![SubGen overview dashboard](screenshots/web/dashboard.png)
-
 > **Status:** active pre-1.0 development. Pin a versioned image, keep backups, and check results on a
 > few representative files before processing an irreplaceable library unattended.
+
+## Why SubGen
+
+- **Your media stays home.** Speech recognition and translation run on your server. Nothing is sent to a cloud
+  service.
+- **Subtitles you can read.** Cues are cut at sentence ends and pauses, wrapped into balanced lines, and kept on
+  screen long enough to read.
+- **In sync, quiet lines included.** Whispered dialogue is boosted and cue starts follow the voice, even when the
+  audio track starts late.
+- **Hands off.** Point it at your libraries; new files get subtitles in the languages you chose, and languages
+  that already have subtitles are skipped.
+- **Two short files to run it.** A compose file and an `.env` with one password. It runs as your user, never root.
+
+## Contents
+
+- [Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works)
+- [Requirements](#requirements) · [Install](#install) · [Models](#models) · [Settings](#settings)
+- [Translation providers](#translation-providers) · [CPU and NVIDIA GPU](#cpu-and-nvidia-gpu)
+- [Configuration](#configuration) · [Backup and restore](#backup-and-restore) · [Updating](#updating)
+- [Tech stack](#tech-stack) · [Project structure](#project-structure) · [Build from source](#build-from-source)
+- [Known limitations](#known-limitations) · [Security](#security) · [Support](#support) · [License](#license)
 
 ## Features
 
@@ -122,7 +149,7 @@ Browser ──HTTPS──► reverse proxy ──► SubGen container
 - Disk space for models: about 0.5 GB (Whisper Small) to 3 GB (Large v3), plus 2.5 GB for NLLB-200
 - For GPU processing: an NVIDIA GPU, a current driver, and the NVIDIA Container Toolkit
 
-## Quick start
+## Install
 
 SubGen needs two files: `docker-compose.yaml` and `.env`.
 
@@ -353,6 +380,17 @@ Then remove `SUBGEN_ADMIN_PASSWORD` from `.env`.
   (nginx: `proxy_set_header X-Forwarded-Proto $scheme;`).
 - Allow large request bodies for Studio uploads (for example `client_max_body_size 20g;` in nginx).
 
+## Known limitations
+
+- The image is built for `linux/amd64` only. GPU support is NVIDIA only.
+- One job runs at a time, in one process. Running several workers or two containers on one `/config` is not
+  supported.
+- One administrator account; there are no other users or roles.
+- CI has no GPU: every release is tested on CPU, and the NVIDIA path is checked by hand on an RTX 4060.
+- Timing and whisper handling were measured on synthetic test scenes, not on a large set of real films.
+- Arabic subtitles written before 0.5 keep the old line direction until they are generated again or saved in the
+  editor.
+
 ## Security
 
 - Set a long, unique admin password before the first launch and use HTTPS for remote access.
@@ -401,6 +439,15 @@ If SubGen ran as root before (no `user:` line), the first start gives `config/` 
 `PUID`/`PGID`. Subtitles written as root stay owned by root; to fix them, run
 `sudo find /path/to/media -user 0 \( -name '*.srt' -o -name '*.vtt' -o -name '*.ass' \) -exec chown 1000:1000 {} +`.
 
+## Tech stack
+
+- **Server:** Python 3.14, FastAPI, Uvicorn, SQLAlchemy with SQLite, Argon2 password hashing.
+- **Speech:** faster-whisper (CTranslate2), Silero voice detection, ffmpeg and ffprobe.
+- **Translation:** Hugging Face Transformers with PyTorch (NLLB-200, M2M100, Marian/OPUS-MT), or Ollama and
+  LibreTranslate over HTTP.
+- **Web interface:** plain JavaScript modules and CSS, no build step, no framework.
+- **Image:** Ubuntu 26.04, CUDA 12.8 libraries from the PyTorch wheels, `linux/amd64`.
+
 ## Project structure
 
 ```text
@@ -425,7 +472,7 @@ docs/API.md            HTTP API reference
 Website/               Project website (GitHub Pages)
 ```
 
-## Development
+## Build from source
 
 ```bash
 uv venv --python 3.14 .venv
@@ -434,14 +481,23 @@ export SUBGEN_ADMIN_PASSWORD=dev-password-123 SUBGEN_CONFIG_DIR=./data/config \
        SUBGEN_MODEL_DIR=./data/models SUBGEN_MEDIA_ROOT=./media
 .venv/bin/uvicorn subgen.main:app --reload --port 8080
 .venv/bin/ruff check .
+.venv/bin/python -m pytest -q
 ```
+
+To build the image yourself: `docker build -t subgen:local .`
 
 Python 3.12 or newer works; the image and CI use 3.14. `ffmpeg` and `ffprobe` must be on `PATH`.
 The frontend has no build step: edit `subgen/static/` and reload.
 
+## Support
+
+- Questions and bugs: [GitHub Issues](https://github.com/Fahed-Alhammadi/SubGen/issues). Include your SubGen
+  version (**System** page), CPU or GPU, and the error from the job's details in the Queue.
+- Security problems: privately, as described in [SECURITY.md](SECURITY.md).
+
 ## Contributing
 
-Issues and pull requests are welcome. Keep changes focused, run `ruff check .`, describe how you
+Issues and pull requests are welcome. Keep changes focused, run `ruff check .` and `pytest`, describe how you
 tested, and never include credentials, media or model files.
 
 ## License

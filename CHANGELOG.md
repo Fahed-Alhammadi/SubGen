@@ -18,6 +18,14 @@ Sections marked **Before you update** need an action from you. Each version also
 - The tests make a fresh secret key on each run instead of a fixed one in the code.
 - CI runs the whole suite on every push and pull request, including the audio tests.
 
+**Secrets from files are checked more strictly.**
+
+- An empty `SUBGEN_*_FILE` is refused at start with a clear error, instead of being read as an empty value.
+- A secret file that root cannot read in the hardened container (no capabilities left) is read again as
+  `PUID:PGID`, so a secret owned by that user works too.
+- The release workflow now starts the image from a root-only secret file and signs in with it, and checks that a
+  variable set together with its `_FILE` form, a missing file and an empty file are each refused.
+
 ## 0.9.6 (2026-12-09)
 
 **Ubuntu 26.04 and Python 3.14.** The image now uses Ubuntu 26.04 LTS (Python 3.14, ffmpeg 8.0) instead of

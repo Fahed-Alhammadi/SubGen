@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 60 # a stuck step ends here instead of holding a runner for six hours
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -68,6 +70,42 @@ jobs:
           done
           docker logs subgen-smoke
           exit 1
+      - name: Smoke test secrets from files
+        # A Docker secret only root can read (root:root, 0600) still works after the switch to PUID; a variable
+        # set together with its _FILE form, a missing file and an empty file are each refused.
+        env:
+          IMAGE: ghcr.io/fahed-alhammadi/subgen@${{ steps.build.outputs.digest }}
+        run: |
+          hardened=(--cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID
+            --security-opt no-new-privileges:true -e SUBGEN_AUTO_INSTALL_MODELS=false)
+          dir="$(mktemp -d)"
+          printf 'file-smoke-password\n' > "$dir/pw"
+          : > "$dir/empty"
+          sudo chown root:root "$dir/pw" "$dir/empty"
+          sudo chmod 600 "$dir/pw" "$dir/empty"
+          docker run -d --name subgen-smoke-file -p 127.0.0.1:18081:8080 "${hardened[@]}" \
+            -v "$dir/pw:/run/secrets/pw:ro" -e SUBGEN_ADMIN_PASSWORD_FILE=/run/secrets/pw "$IMAGE"
+          ok=
+          for _ in {1..30}; do
+            if curl -fsS http://127.0.0.1:18081/health; then ok=1; break; fi
+            sleep 2
+          done
+          [ -n "$ok" ] || { docker logs subgen-smoke-file; exit 1; }
+          curl -fsS -c jar2 -d username=admin -d password=file-smoke-password http://127.0.0.1:18081/api/login
+          curl -fsS -b jar2 http://127.0.0.1:18081/api/session
+          # The refusals: each container must stop with an error before the server starts.
+          refused() {
+            local want="$1"; shift
+            set +e
+            out="$(docker run --rm "${hardened[@]}" "$@" "$IMAGE" true 2>&1)"; code=$?
+            set -e
+            echo "$out"
+            [ "$code" = "$want" ] || { echo "::error::expected exit $want, got $code"; exit 1; }
+          }
+          refused 64 -v "$dir/pw:/run/secrets/pw:ro" -e SUBGEN_ADMIN_PASSWORD_FILE=/run/secrets/pw \
+            -e SUBGEN_ADMIN_PASSWORD=also-set-in-the-environment
+          refused 1 -e SUBGEN_ADMIN_PASSWORD_FILE=/run/secrets/missing
+          refused 64 -v "$dir/empty:/run/secrets/pw:ro" -e SUBGEN_ADMIN_PASSWORD_FILE=/run/secrets/pw
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ghcr.io/fahed-alhammadi/subgen
@@ -92,4 +130,4 @@ jobs:
             [ "$got" = "$DIGEST" ] || { echo "::error::$tag is $got, expected $DIGEST"; exit 1; }
           done
       - if: always()
-        run: docker rm -f subgen-smoke 2>/dev/null || true
+        run: docker rm -fv subgen-smoke subgen-smoke-file 2>/dev/null || true

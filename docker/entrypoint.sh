@@ -19,11 +19,20 @@ for name in SUBGEN_ADMIN_USERNAME SUBGEN_ADMIN_PASSWORD SUBGEN_SECRET_KEY SUBGEN
         echo "subgen: set either $name or ${name}_FILE, not both" >&2
         exit 64
     fi
-    if ! value=$(cat -- "$file"); then
-        echo "subgen: ${name}_FILE: cannot read $file" >&2
-        exit 1
+    if ! value=$(cat -- "$file" 2>/dev/null); then
+        # Root has no capabilities left to read another user's private file: try as PUID:PGID.
+        if [ "$(id -u)" != "0" ] ||
+            ! value=$(setpriv --reuid="${PUID:-1000}" --regid="${PGID:-1000}" --clear-groups cat -- "$file" 2>/dev/null); then
+            echo "subgen: ${name}_FILE: cannot read $file (it must be readable by root or by PUID:PGID)" >&2
+            exit 1
+        fi
     fi
-    export "$name=${value%"$cr"}"
+    value=${value%"$cr"}
+    if [ -z "$value" ]; then
+        echo "subgen: ${name}_FILE: $file is empty" >&2
+        exit 64
+    fi
+    export "$name=$value"
     unset "${name}_FILE"
 done
 unset cr file value name

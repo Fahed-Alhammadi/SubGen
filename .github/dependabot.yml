@@ -10,24 +10,23 @@ updates:
     open-pull-requests-limit: 5
     commit-message: { prefix: "Python deps" }
     ignore:
-      # torch must match the CUDA in the base image and is only verified on a real GPU: bump both by hand.
+      # torch >= 2.11 on PyPI is built for CUDA 13 (needs host driver 580+); the image uses its CUDA 12.8 wheels.
+      # Only verified on a real GPU: bump it by hand.
       - dependency-name: torch
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      # torch >= 2.11 on PyPI is built for CUDA 13 (needs host driver 580+); the image is CUDA 12.8.
       # ruff is pinned to 0.14.5 on purpose (newer versions report 21 old findings; CI installs 0.14.5).
       - dependency-name: ruff
     groups:
       python-minor:
         update-types: [minor, patch]
 
-  # Container base image (nvidia/cuda): CUDA minor/major changes go together with torch, by hand.
+  # Container base image (ubuntu). A new Ubuntu release brings another Python (26.04 has only 3.14), so its PR is
+  # only a reminder: move the Dockerfile, CI and the python3.X paths by hand, then close it. CI does not build the
+  # image, so it cannot catch this.
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly, day: monday }
     commit-message: { prefix: "Image" }
-    ignore:
-      - dependency-name: nvidia/cuda
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   # GitHub Actions (keeps the commit-SHA pins and their version comments current)
   - package-ecosystem: github-actions
