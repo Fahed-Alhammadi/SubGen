@@ -17,7 +17,7 @@ from . import audio, languages
 from .config import get_settings
 from .db import Job, Media, SessionLocal, Transcript, utcnow
 from .media import load_probe
-from .models import whisper_repo
+from .models import LegacyWeightsError, replace_legacy_weights, whisper_repo
 from .providers import (
     HuggingFaceTranslator, LibreTranslateTranslator, OllamaTranslator, Translator, translation_model_dir,
 )
@@ -130,6 +130,36 @@ def resolve_device(values: dict[str, Any] | None = None) -> tuple[str, str]:
     return device, compute
 
 
+_torch_cuda: bool | None = None
+
+
+def translation_device(device: str) -> str:
+    """The device for local translation: Whisper's, unless PyTorch can't use the GPU.
+
+    CTranslate2 (Whisper) runs on CUDA 12 and torch on CUDA 13, which needs NVIDIA driver 580 or newer. On an
+    older driver Whisper still finds the GPU but torch doesn't, so translation runs on the CPU instead of failing.
+    """
+    global _torch_cuda
+    if device != "cuda":
+        return device
+    if _torch_cuda is None:
+        try:
+            import torch
+        except ImportError:  # no torch: loading the translator reports that
+            return "cpu"
+        try:
+            _torch_cuda = bool(torch.cuda.is_available())
+        except Exception:  # a broken CUDA setup must not stop the worker
+            logger.debug("Could not check PyTorch's CUDA support", exc_info=True)
+            _torch_cuda = False
+        if not _torch_cuda:
+            logger.warning(
+                "Translation runs on the CPU: PyTorch can't use the GPU (it needs NVIDIA driver 580 or newer). "
+                "Transcription still uses the GPU."
+            )
+    return "cuda" if _torch_cuda else "cpu"
+
+
 def release_gpu_cache() -> None:
     """Hand memory PyTorch cached for freed tensors back to the GPU (no-op without CUDA or torch)."""
     torch = sys.modules.get("torch")  # never import torch just for this
@@ -203,7 +233,8 @@ class Engine:
             return OllamaTranslator(values["ollama_url"], values["ollama_model"], float(values["ollama_temperature"]))
         if provider == "libretranslate":
             return LibreTranslateTranslator(values["libretranslate_url"], values["libretranslate_api_key"])
-        key = (values["translation_model"], self.device, int(values["translation_batch_size"]))
+        device = translation_device(self.device)
+        key = (values["translation_model"], device, int(values["translation_batch_size"]))
         if self.translator is not None and self.translator_key == key:
             return self.translator
         self.translator = None
@@ -215,8 +246,18 @@ class Engine:
                 f"Translation model '{values['translation_model']}' is not installed. Install it from the "
                 "Models page or choose another provider."
             )
+        try:  # models installed before PyTorch 2.16 may still have weights in its old format
+            replace_legacy_weights(values["translation_model"], location)
+        except LegacyWeightsError:
+            raise
+        except Exception as exc:
+            raise RuntimeError(
+                f"Translation model '{values['translation_model']}' has weights in PyTorch's old file format, which "
+                "PyTorch no longer loads. SubGen needs to download its safetensors copy from Hugging Face once, and "
+                f"that failed: {exc}"
+            ) from exc
         try:
-            translator = HuggingFaceTranslator(str(location), self.device, int(values["translation_batch_size"]))
+            translator = HuggingFaceTranslator(str(location), device, int(values["translation_batch_size"]))
         except ImportError as exc:
             raise RuntimeError("Local translation needs PyTorch and Transformers installed") from exc
         self.translator, self.translator_key = translator, key

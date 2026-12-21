@@ -269,6 +269,48 @@ class TestDevice:
         assert ("repo", engine.device, engine.compute) != engine.whisper_key
 
 
+class TestTranslationDevice:
+    """Whisper (CUDA 12) can see the GPU while torch (CUDA 13, driver 580+) can't: translate on the CPU then."""
+
+    @pytest.fixture(autouse=True)
+    def unchecked(self, monkeypatch):
+        monkeypatch.setattr(pipeline, "_torch_cuda", None)
+
+    def test_cpu_stays_cpu_without_asking_torch(self, monkeypatch):
+        monkeypatch.setattr("torch.cuda.is_available", lambda: pytest.fail("torch was asked"))
+        assert pipeline.translation_device("cpu") == "cpu"
+
+    def test_gpu_when_torch_can_use_it(self, monkeypatch):
+        monkeypatch.setattr("torch.cuda.is_available", lambda: True)
+        assert pipeline.translation_device("cuda") == "cuda"
+
+    def test_cpu_with_a_warning_when_the_driver_is_too_old(self, monkeypatch, caplog):
+        monkeypatch.setattr("torch.cuda.is_available", lambda: False)
+        with caplog.at_level(logging.WARNING, logger="subgen.pipeline"):
+            assert pipeline.translation_device("cuda") == "cpu"
+            assert pipeline.translation_device("cuda") == "cpu"
+        warnings = [r for r in caplog.records if "driver 580" in r.getMessage()]
+        assert len(warnings) == 1  # checked once, not on every job
+
+    def test_a_broken_cuda_setup_falls_back_to_the_cpu(self, monkeypatch):
+        def broken():
+            raise RuntimeError("CUDA driver initialization failed")
+        monkeypatch.setattr("torch.cuda.is_available", broken)
+        assert pipeline.translation_device("cuda") == "cpu"
+
+    def test_the_translator_loads_on_the_fallback_device(self, monkeypatch, tmp_path):
+        monkeypatch.setattr("torch.cuda.is_available", lambda: False)
+        (tmp_path / "config.json").write_text("{}")
+        monkeypatch.setattr(pipeline, "translation_model_dir", lambda name: tmp_path)
+        loaded = []
+        monkeypatch.setattr(pipeline, "HuggingFaceTranslator", lambda path, device, batch: loaded.append(device))
+        engine = pipeline.Engine()
+        engine.device = "cuda"
+        engine.load_translator({"translation_provider": "huggingface", "translation_model": "m",
+                                "translation_batch_size": 8})
+        assert loaded == ["cpu"] and engine.translator_key == ("m", "cpu", 8)
+
+
 def test_secret_value_is_never_in_settings_repr():
     assert "k" * 40 not in repr(settings(secret_key=SecretStr("k" * 40)))
 

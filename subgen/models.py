@@ -146,6 +146,84 @@ def _plan(repo_id: str) -> tuple[list[str] | None, int | None]:
     return ignored, sum(files[name] for name in kept) or None
 
 
+# PyTorch 2.16 refuses weight files in its old (pre-1.6, non-zip) format, because it can't read them safely. Many
+# older models (every OPUS-MT model, for one) only have such a pytorch_model.bin. Hugging Face's conversion bot has
+# opened a pull request with a safetensors copy on most of them; SubGen downloads that copy instead.
+CONVERSION_BOT = "SFconvertbot"
+ZIP_MAGIC = b"PK\x03\x04"
+
+
+class LegacyWeightsError(RuntimeError):
+    """The model only has weights in PyTorch's old format and no safetensors copy could be fetched."""
+
+
+def legacy_weight_files(directory: Path) -> list[Path]:
+    """Weight files in PyTorch's old format, when the directory has no safetensors weights to use instead."""
+    if any(directory.glob("*.safetensors")):
+        return []
+    found = []
+    for path in sorted([*directory.glob("*.bin"), *directory.glob("*.pt")]):
+        try:
+            with path.open("rb") as handle:
+                if handle.read(4) != ZIP_MAGIC:
+                    found.append(path)
+        except OSError:
+            continue
+    return found
+
+
+def _lfs_hashes(api, repo_id: str, revision: str | None) -> dict[str, str]:
+    info = api.model_info(repo_id, revision=revision, files_metadata=True)
+    return {s.rfilename: s.lfs.sha256 for s in info.siblings or [] if getattr(s, "lfs", None)}
+
+
+def _safetensors_conversion(repo_id: str, legacy: list[str]) -> tuple[str, list[str]]:
+    """(revision, files) of the newest open conversion-bot pull request made from the same weights as main."""
+    from huggingface_hub import HfApi
+
+    api = HfApi()
+    expected = _lfs_hashes(api, repo_id, None)
+    pulls = api.get_repo_discussions(
+        repo_id, author=CONVERSION_BOT, discussion_type="pull_request", discussion_status="open"
+    )
+    for pull in sorted(pulls, key=lambda item: item.num, reverse=True):
+        hashes = _lfs_hashes(api, repo_id, pull.git_reference)
+        files = sorted(name for name in hashes if name.endswith(".safetensors"))
+        # The pull request still carries the original weights: they must be the ones on main.
+        if files and all(name in expected and hashes.get(name) == expected[name] for name in legacy):
+            extra = [name for name in api.list_repo_files(repo_id, revision=pull.git_reference)
+                     if name.endswith(".safetensors.index.json")]
+            return pull.git_reference, files + extra
+    raise LegacyWeightsError(
+        f"{repo_id} only has weights in PyTorch's old file format, which PyTorch no longer loads, and Hugging Face "
+        "has no safetensors copy of them. Choose another model, such as NLLB-200 or M2M100."
+    )
+
+
+def replace_legacy_weights(repo_id: str, directory: Path) -> bool:
+    """Swap old-format weight files for the safetensors copy from Hugging Face. True if anything changed."""
+    from huggingface_hub import hf_hub_download
+
+    legacy = legacy_weight_files(directory)
+    if not legacy:
+        return False
+    revision, files = _safetensors_conversion(repo_id, [path.name for path in legacy])
+    require_space(directory, sum(path.stat().st_size for path in legacy), f"downloading {repo_id} (safetensors)")
+    logger.info("Fetching the safetensors copy of %s from %s", repo_id, revision)
+    incoming = directory / ".safetensors-download"
+    shutil.rmtree(incoming, ignore_errors=True)
+    try:
+        for name in files:
+            hf_hub_download(repo_id, name, revision=revision, local_dir=incoming)
+        for name in files:
+            (incoming / name).replace(directory / name)
+    finally:
+        shutil.rmtree(incoming, ignore_errors=True)
+    for path in legacy:
+        path.unlink()
+    return True
+
+
 def _download(item: Download) -> None:
     from huggingface_hub import snapshot_download
 
@@ -172,6 +250,8 @@ def _download(item: Download) -> None:
             raise ValueError("This repository is not a faster-whisper (CTranslate2) model; it has no model.bin")
         if item.kind == "translation" and not (staging / "config.json").is_file():
             raise ValueError("This repository is not a Transformers translation model; it has no config.json")
+        if item.kind == "translation":
+            replace_legacy_weights(item.repo_id, staging)
         target.parent.mkdir(parents=True, exist_ok=True)
         staging.replace(target)
         item.downloaded_bytes = item.total_bytes or _directory_size(target)

@@ -150,7 +150,8 @@ Browser ──HTTPS──► reverse proxy ──► SubGen container
 - Write permission for every media library for the user set in `PUID`/`PGID` (subtitles are stored
   beside the media)
 - Disk space for models: about 0.5 GB (Whisper Small) to 3 GB (Large v3), plus 2.5 GB for NLLB-200
-- For GPU processing: an NVIDIA GPU, a current driver, and the NVIDIA Container Toolkit
+- For GPU processing: an NVIDIA GPU, the NVIDIA Container Toolkit, and driver 580 or newer (older
+  drivers run transcription on the GPU and translation on the CPU)
 
 ## Install
 
@@ -294,7 +295,11 @@ you change them there.
 ## Translation providers
 
 - **Local Hugging Face:** NLLB-200, M2M100, and Marian/OPUS-MT models from `/models`. Uses the GPU
-  when available.
+  when available. Some older models, every OPUS-MT model among them, only publish their weights in an old
+  PyTorch file format that PyTorch no longer loads, because it can't read it safely. For those, SubGen
+  downloads the safetensors copy that Hugging Face's conversion bot published on the model, and refuses
+  a model that has none. An OPUS-MT model installed before 0.9.9 gets the copy the first time a job uses
+  it, so the server needs internet access then.
 - **Ollama:** any local LLM through `/api/chat` with validated JSON output and automatic batch
   splitting.
 - **LibreTranslate:** a private LibreTranslate server, with batched requests.
@@ -309,6 +314,10 @@ The provided `docker-compose.yaml` requests every NVIDIA GPU (`gpus: all`). With
 Transcription → Processing device** on Automatic, SubGen uses CUDA when a GPU is visible and the CPU
 otherwise. On hosts without an NVIDIA GPU, remove `gpus: all`: Docker refuses to start a container that
 asks for a GPU it can't provide.
+
+Transcription uses CUDA 12 and local translation uses CUDA 13, which needs NVIDIA driver 580 or newer
+(`nvidia-smi` shows the version). With an older driver, transcription still runs on the GPU, translation
+runs on the CPU, and the log says so.
 
 ## Multiple media libraries
 
@@ -449,7 +458,8 @@ If SubGen ran as root before (no `user:` line), the first start gives `config/` 
 - **Translation:** Hugging Face Transformers with PyTorch (NLLB-200, M2M100, Marian/OPUS-MT), or Ollama and
   LibreTranslate over HTTP.
 - **Web interface:** plain JavaScript modules and CSS, no build step, no framework.
-- **Image:** Ubuntu 26.04, CUDA 12.8 libraries from the PyTorch wheels, `linux/amd64`.
+- **Image:** Ubuntu 26.04, `linux/amd64`. CUDA 13 libraries from the PyTorch wheels for translation, CUDA 12
+  cuBLAS and cuDNN for faster-whisper.
 
 ## Project structure
 

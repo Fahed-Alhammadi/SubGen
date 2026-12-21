@@ -10,8 +10,8 @@ updates:
     open-pull-requests-limit: 5
     commit-message: { prefix: "Python deps" }
     ignore:
-      # torch >= 2.11 on PyPI is built for CUDA 13 (needs host driver 580+); the image uses its CUDA 12.8 wheels.
-      # Only verified on a real GPU: bump it by hand.
+      # torch on PyPI picks its own CUDA version (a minor release moved it from 12 to 13), and CI has no GPU to
+      # catch that. Bump it by hand and check a job on an NVIDIA GPU; patch releases still come in the group.
       - dependency-name: torch
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
       # ruff is pinned to 0.14.5 on purpose (newer versions report 21 old findings; CI installs 0.14.5).

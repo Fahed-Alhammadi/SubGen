@@ -1,7 +1,10 @@
 # One image supports both CPU and NVIDIA execution.
-# Plain Ubuntu base: PyTorch's pip wheels already bring CUDA 12.8 cuBLAS and cuDNN 9, which
-# CTranslate2 (faster-whisper) reuses through LD_LIBRARY_PATH. The nvidia/cuda base image added a
-# second copy of the same libraries (~4.4 GB). The host only needs the NVIDIA driver + container toolkit.
+# Plain Ubuntu base: the CUDA libraries come as pip wheels, so no nvidia/cuda base image is needed.
+# Two CUDA versions side by side: torch (translation) brings CUDA 13, and the `cuda12` extra brings the
+# CUDA 12 cuBLAS and cuDNN that CTranslate2 (faster-whisper) is built for, found through LD_LIBRARY_PATH
+# (torch finds its own CUDA 13 libraries by itself).
+# The host only needs the NVIDIA driver (580+ for CUDA 13; translation falls back to the CPU on older
+# drivers) and the NVIDIA Container Toolkit.
 FROM ubuntu:26.04 AS runtime
 ARG TARGETARCH
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
@@ -15,9 +18,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3.14 pyth
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY subgen ./subgen
-RUN python3 -m pip install --break-system-packages . \
-    && test -e /usr/local/lib/python3.14/dist-packages/nvidia/cublas/lib/libcublas.so.12 \
-    && test -e /usr/local/lib/python3.14/dist-packages/nvidia/cudnn/lib/libcudnn.so.9
+COPY docker/check_cuda_libs.py /tmp/
+# cuDNN's CUDA 12 and CUDA 13 builds share one folder; the second command puts the CUDA 12 build (the `cuda12`
+# extra in pyproject.toml) there again, last, on purpose: Whisper uses cuDNN, the translation models do not.
+RUN python3 -m pip install --break-system-packages ".[cuda12]" \
+    && python3 -m pip install --break-system-packages --no-deps --force-reinstall \
+       $(sed -n 's/^cuda12 = \[\(.*\)\]$/\1/p' pyproject.toml | tr -d '",') \
+    && python3 -I /tmp/check_cuda_libs.py && rm /tmp/check_cuda_libs.py
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/subgen-entrypoint
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
