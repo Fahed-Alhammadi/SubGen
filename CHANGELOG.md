@@ -10,11 +10,17 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
-## Unreleased
+## 0.9.7 (2026-12-21)
+
+**Stricter secret files and the test suite in the repository.** No change in subtitles, settings or the files you
+edit.
+
+**Before you update:** if a `SUBGEN_*_FILE` you use points to an empty file, SubGen now stops at start with an
+error. Fill the file or remove the variable.
 
 **The test suite is now in the repository.**
 
-- The 525 pytest tests in `tests/` were kept out of git until now. Anyone building from source can run them with `pytest`.
+- The 526 pytest tests in `tests/` were kept out of git until now. Anyone building from source can run them with `pytest`.
 - The tests make a fresh secret key on each run instead of a fixed one in the code.
 - CI runs the whole suite on every push and pull request, including the audio tests.
 
