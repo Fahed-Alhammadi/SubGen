@@ -283,3 +283,7 @@ keys (so secrets need not be resent).
 | GET | `/api/audit?q=&limit=&offset=` | – | `{items: [{id, action, target, detail, created_at}], total}` |
 | POST | `/api/backup` | – | SQLite file download (contains provider secrets; the server copy is deleted after sending) |
 | POST | `/api/restore` | multipart `backup_file` | 202 `{ok, message}`; the app restarts (409 if a restore is running) |
+| GET | `/api/licenses` | – | `{fonts: [{name, license, url}], packages: [{id, name, version, license}]}`: the bundled fonts and every installed Python package, for About → Third-party licenses |
+| GET | `/api/licenses/{id}` | – | `text/plain`: the license and notice files that package ships (404 for an unknown package) |
+
+SubGen's own license is a static file: `/static/legal/LICENSE.txt` (the same text as `LICENSE`).

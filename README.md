@@ -98,6 +98,9 @@ server. One container image works on CPU and NVIDIA GPUs.
 - Settings editor generated from the backend's settings schema (pipeline, device, limits and sign-in
   protection, applied without a restart), provider connection tests, an audit log, and database backup
   and restore.
+- **About SubGen** (at the end of the Settings menu): version with one-click copy, help, feedback,
+  website, release notes, and the license texts of SubGen and of the fonts and Python packages it
+  ships, readable offline.
 - Interface set in Atkinson Hyperlegible, a typeface designed for legibility, bundled so it works
   offline; light and dark themes, keyboard navigable, and usable on a phone.
 

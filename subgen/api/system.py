@@ -7,13 +7,14 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from starlette.background import BackgroundTask
 from sqlalchemy import delete, func, or_, select
 
 from .. import __version__
 from ..audio import ffmpeg_version
 from ..config import get_settings
+from .. import licenses
 from ..db import AuditEvent, Media, SessionLocal, Transcript, create_backup, iso, validate_database
 from ..pipeline import worker_state
 from ..settings_store import current
@@ -73,6 +74,20 @@ def system():
         "workspace": {"count": upload_count, "bytes": int(upload_bytes)},
         "worker": dict(worker_state),
     }
+
+
+@router.get("/api/licenses")
+def third_party_licenses():
+    """About → Third-party licenses: the bundled fonts and every installed Python package."""
+    return licenses.third_party()
+
+
+@router.get("/api/licenses/{package}", response_class=PlainTextResponse)
+def third_party_license_text(package: str):
+    text = licenses.package_text(package)
+    if text is None:
+        raise HTTPException(404, "No such package")
+    return PlainTextResponse(text or "This package ships no license file.")
 
 
 @router.post("/api/system/cache/clear")

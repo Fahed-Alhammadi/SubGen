@@ -20,6 +20,7 @@ const ROUTES = [
   { pattern: /^\/models\/?$/, nav: 'models', load: () => import('./views/models.js') },
   { pattern: /^\/settings\/?$/, nav: 'settings', load: () => import('./views/settings.js') },
   { pattern: /^\/system\/?$/, nav: 'system', load: () => import('./views/system.js') },
+  { pattern: /^\/about(?:\/(license|third-party))?\/?$/, nav: 'settings', keys: ['page'], load: () => import('./views/about.js') },
 ];
 
 const NAV_ICONS = {
@@ -55,7 +56,7 @@ function matchRoute(path) {
     if (m) {
       const params = {};
       (route.keys || []).forEach((key, i) => {
-        params[key] = decodeURIComponent(m[i + 1]);
+        params[key] = m[i + 1] === undefined ? '' : decodeURIComponent(m[i + 1]);
       });
       return { route, params };
     }

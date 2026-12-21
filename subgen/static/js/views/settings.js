@@ -69,10 +69,13 @@ export async function mount(ctx) {
     root,
     html`${pageHeader({ title: 'Settings', subtitle: 'Defaults for every subtitle job, and sign-in security. Individual jobs can override some of them.' })}
     <form class="settings" novalidate data-form>
-      <div class="tabs settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
-        ${groups.map(
-          (g) => html`<button type="button" class="tab" role="tab" id="tab-${g}" aria-controls="panel-${g}" data-group="${g}" aria-selected="${g === activeGroup ? 'true' : 'false'}" tabindex="${g === activeGroup ? '0' : '-1'}">${GROUP_LABEL[g] || g}<span class="dirty-dot" hidden></span><span class="sr-only" data-dirty-sr></span></button>`,
-        )}
+      <div class="settings-side">
+        <div class="tabs settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+          ${groups.map(
+            (g) => html`<button type="button" class="tab" role="tab" id="tab-${g}" aria-controls="panel-${g}" data-group="${g}" aria-selected="${g === activeGroup ? 'true' : 'false'}" tabindex="${g === activeGroup ? '0' : '-1'}">${GROUP_LABEL[g] || g}<span class="dirty-dot" hidden></span><span class="sr-only" data-dirty-sr></span></button>`,
+          )}
+        </div>
+        <a class="settings-about" href="/about">${icon('info')}<span>About SubGen</span>${icon('chevron-right', { cls: 'settings-about-end' })}</a>
       </div>
       ${groups.map(
         (g) => html`<section class="panel settings-panel" role="tabpanel" id="panel-${g}" aria-labelledby="tab-${g}" data-panel="${g}" ${g === activeGroup ? '' : 'hidden'}>

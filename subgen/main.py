@@ -33,7 +33,9 @@ static_path = Path(__file__).parent / "static"
 # Bundled UI fonts; minimal containers may lack a MIME entry for them (responses send nosniff).
 mimetypes.add_type("font/woff2", ".woff2")
 
-APP_SECTIONS = {"studio", "libraries", "queue", "editor", "models", "settings", "system"}
+APP_SECTIONS = {"studio", "libraries", "queue", "editor", "models", "settings", "system", "about"}
+# Sections whose second path part is a fixed name instead of an id.
+APP_PAGES = {"about": {"license", "third-party"}}
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
@@ -161,6 +163,7 @@ def login_page(request: Request, next: str = "/"):
 @app.get("/{section}", include_in_schema=False)
 @app.get("/{section}/{item}", include_in_schema=False)
 def app_route(request: Request, section: str, item: str | None = None):
-    if section not in APP_SECTIONS or (item is not None and not item.isdigit()):
+    allowed = item is None or (item in APP_PAGES[section] if section in APP_PAGES else item.isdigit())
+    if section not in APP_SECTIONS or not allowed:
         return JSONResponse({"detail": "Not Found"}, status_code=404)
     return _app_page(request)

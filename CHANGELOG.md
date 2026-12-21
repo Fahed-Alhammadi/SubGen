@@ -10,6 +10,13 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
+## Unreleased
+
+**About SubGen.** A new About page at the end of the Settings menu shows the version (click it to copy), links to
+help, feedback, the website, the source code and the release notes for your version, and the privacy policy. It
+also holds SubGen's own license and the licenses of the fonts and Python packages in the image, readable without
+an internet connection.
+
 ## 0.9.7 (2026-12-21)
 
 **Stricter secret files and the test suite in the repository.** No change in subtitles, settings or the files you

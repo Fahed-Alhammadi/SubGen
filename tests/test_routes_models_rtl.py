@@ -10,7 +10,7 @@ from subgen.subtitles import read_subtitles, write_subtitles
 
 
 class TestAppRoutes:
-    @pytest.mark.parametrize("path", ["/queue", "/settings", "/editor/12", "/libraries/3", "/models"])
+    @pytest.mark.parametrize("path", ["/queue", "/settings", "/editor/12", "/libraries/3", "/models", "/about", "/about/license", "/about/third-party"])
     def test_app_paths_serve_the_app(self, auth_client, path):
         response = auth_client.get(path)
         assert response.status_code == 200 and "text/html" in response.headers["content-type"]
@@ -21,7 +21,7 @@ class TestAppRoutes:
         assert response.status_code == 303
         assert response.headers["location"] == "/login?next=/queue%3Fstatus%3Dfailed"
 
-    @pytest.mark.parametrize("path", ["/nope", "/editor/abc", "/queue/1/2"])
+    @pytest.mark.parametrize("path", ["/nope", "/editor/abc", "/queue/1/2", "/about/12", "/about/nope", "/queue/license"])
     def test_unknown_paths_are_404(self, auth_client, path):
         assert auth_client.get(path).status_code == 404
 
