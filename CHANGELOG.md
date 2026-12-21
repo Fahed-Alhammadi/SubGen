@@ -10,7 +10,7 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
-## Unreleased
+## 0.9.10 (2026-12-21)
 
 **Optional allowed host names, and HSTS advice.** No change in subtitles, settings or the files you edit.
 
