@@ -285,7 +285,7 @@ const shellPoller = createPoller(async () => {
   // Skip when a view refreshed the dashboard recently.
   if (Date.now() - workerState.at < 8000) return;
   try {
-    publishDashboard(await api.get('/api/dashboard'));
+    publishDashboard(await api.get('/api/status')); // worker and job counts only
   } catch (err) {
     if (err.status !== 401) publishOffline();
   }

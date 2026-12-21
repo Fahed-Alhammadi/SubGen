@@ -85,6 +85,9 @@ Login attempts (both steps) share the throttle. Codes are accepted once each (±
 - `active`: processing jobs first, then up to 10 queued jobs in execution order.
 - `recent`: last 10 finished jobs (completed/failed/cancelled).
 
+`GET /api/status` → `{jobs, worker}`, the same two fields as the dashboard and nothing else. The sidebar's
+worker readout polls it every 10 seconds.
+
 ## Jobs
 
 | Method | Path | Body | Response |

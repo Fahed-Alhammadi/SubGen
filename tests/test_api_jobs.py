@@ -112,6 +112,16 @@ class TestListing:
         assert {i["id"] for i in body["recent"]} == {j["completed"], j["failed"], j["cancelled"]}
         assert body["worker"]["state"] in {"idle", "loading", "processing", "error"}
 
+    def test_status_is_the_dashboards_counts_and_worker_only(self, auth_client, setup):
+        status = auth_client.get("/api/status").json()
+        dashboard = auth_client.get("/api/dashboard").json()
+        assert set(status) == {"jobs", "worker"}
+        assert status["jobs"] == dashboard["jobs"]
+        assert status["worker"]["state"] == dashboard["worker"]["state"]
+
+    def test_status_needs_sign_in(self, client):
+        assert client.get("/api/status").status_code == 401
+
 
 class TestStateChanges:
     def status(self, db, job_id):

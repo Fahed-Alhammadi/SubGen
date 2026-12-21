@@ -354,6 +354,7 @@ Only the admin password is required. See [.env.example](.env.example) for the te
 | `PUID`, `PGID` | User and group SubGen runs as (default `1000`). They own `config/`, `models/` and new subtitles |
 | `SUBGEN_ADMIN_USERNAME`, `SUBGEN_ADMIN_PASSWORD` | Administrator sign-in (password ≥ 12 characters; username defaults to `admin`) |
 | `SUBGEN_TRUSTED_PROXIES` | Reverse proxies allowed to supply the client address: addresses or ranges (default `127.0.0.1`) |
+| `SUBGEN_ALLOWED_HOSTS` | Host names SubGen answers to, comma-separated (`subgen.example.com`, `*.lan`, `192.168.1.20`); other names get 400. Unset (default): any name. `localhost` always works for the health check |
 | `SUBGEN_SECRET_KEY` | Session-signing key (≥ 32 characters). Generated into `config/secret_key` when not set |
 | `SUBGEN_SECURE_COOKIES` | `auto` (default): HTTPS-only cookies whenever the browser connects over HTTPS. `true`/`false` force it |
 | `SUBGEN_TOTP_SECRET` | Enforce two-factor sign-in with this Base32 secret instead of enabling it in Settings |
@@ -391,6 +392,14 @@ Then remove `SUBGEN_ADMIN_PASSWORD` from `.env`.
 - Cookies switch to HTTPS-only from the `X-Forwarded-Proto` header, which these proxies send by default
   (nginx: `proxy_set_header X-Forwarded-Proto $scheme;`).
 - Allow large request bodies for Studio uploads (for example `client_max_body_size 20g;` in nginx).
+- Turn on HSTS at the proxy, so browsers always use HTTPS for SubGen's address. SubGen can't do it
+  itself, because it can't tell whether every visitor really comes in over HTTPS. Nginx:
+  `add_header Strict-Transport-Security "max-age=31536000" always;` (Caddy and Traefik have their own
+  setting). Add it only once HTTPS works: browsers then refuse plain HTTP to that name for a year.
+- Optionally set `SUBGEN_ALLOWED_HOSTS` to the names you open SubGen by, for example
+  `subgen.example.com`. SubGen then answers only requests for those names (400 for any other), which
+  stops DNS-rebinding tricks, where a web page you visit points a name it controls at your server. The
+  proxy must pass the original `Host` header (nginx: `proxy_set_header Host $host;`).
 
 ## Known limitations
 

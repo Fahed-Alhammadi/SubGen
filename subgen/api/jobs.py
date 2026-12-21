@@ -44,6 +44,14 @@ def _status_filter(status: str | None):
     return Job.status == status
 
 
+@router.get("/api/status")
+def status():
+    """What the sidebar's worker readout needs every 10 seconds: the worker and the job counts, one query."""
+    with SessionLocal() as db:
+        counts = dict(db.execute(select(Job.status, func.count()).group_by(Job.status)).all())
+    return {"worker": dict(worker_state), "jobs": {s.value: counts.get(s.value, 0) for s in JobStatus}}
+
+
 @router.get("/api/dashboard")
 def dashboard():
     with SessionLocal() as db:

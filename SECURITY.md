@@ -67,7 +67,9 @@ Out of scope:
 SubGen is self-hosted, so the admin's setup matters as much as the code:
 
 - **Use HTTPS for anything beyond your LAN.** Put SubGen behind a reverse proxy with TLS (see *Reverse proxy* in the
-  [README](README.md)). Cookies become HTTPS-only automatically.
+  [README](README.md)). Cookies become HTTPS-only automatically. Turn on HSTS at the proxy once HTTPS works.
+- **Name the addresses you use.** `SUBGEN_ALLOWED_HOSTS` makes SubGen refuse requests for any other host name,
+  which blocks DNS-rebinding tricks from web pages you visit.
 - **Don't expose the HTTP port directly.** With the proxy on the same host, publish it only there:
   `"127.0.0.1:8080:8080"` in the ports line of `docker-compose.yaml`. With the proxy on a Docker network, set
   `SUBGEN_TRUSTED_PROXIES` to that network's range and nothing wider.

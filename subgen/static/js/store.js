@@ -19,8 +19,8 @@ export function languageName(languages, code) {
   return found ? found.name : String(code || '').toUpperCase();
 }
 
-// Worker status is published by whichever view fetched /api/dashboard most
-// recently, so the shell does not need to poll separately while Overview is open.
+// Worker status is published by whichever view fetched /api/dashboard (or the shell's
+// /api/status) most recently, so the shell does not need to poll separately while Overview is open.
 const workerListeners = new Set();
 export const workerState = { worker: null, jobs: null, at: 0, offline: false };
 

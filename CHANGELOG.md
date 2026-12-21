@@ -10,6 +10,23 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
+## Unreleased
+
+**Optional allowed host names, and HSTS advice.** No change in subtitles, settings or the files you edit.
+
+**Allowed host names.** The new optional `SUBGEN_ALLOWED_HOSTS` lists the names you open SubGen by, for example
+`subgen.example.com` or `192.168.1.20`. SubGen then answers 400 to requests for any other name, which blocks
+DNS-rebinding tricks, where a web page you visit points a name it controls at your server. Unset, which is the
+default, nothing changes. `localhost` always works, so the container's health check keeps working.
+
+**HSTS.** The README's reverse proxy section now shows how to turn on HSTS at the proxy, so browsers always use
+HTTPS for SubGen's address.
+
+**Lighter status polling.** The worker readout in the sidebar now asks a small `/api/status` endpoint every 10
+seconds, instead of loading the whole Overview each time.
+
+**Code checks.** Linting moved to ruff 0.17.8, and Dependabot keeps it current from now on.
+
 ## 0.9.9 (2026-12-21)
 
 **PyTorch 2.16 on CUDA 13, with CUDA 12 kept for transcription.** No change in subtitles, settings or the files

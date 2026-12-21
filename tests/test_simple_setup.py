@@ -4,6 +4,8 @@ moved from environment variables to Settings."""
 import logging
 import os
 import stat
+import subprocess
+import sys
 
 import pytest
 from conftest import TEST_PASSWORD, login, make_file, save_settings
@@ -154,6 +156,39 @@ class TestTrustedProxyRanges:
     def test_other_peers_are_not_trusted(self, peer):
         req = request(headers={"X-Forwarded-For": "203.0.113.9"}, peer=peer)
         assert security.client_ip(req) == peer
+
+
+class TestAllowedHosts:
+    def test_unset_allows_any_host(self):
+        assert settings().allowed_host_list == []
+
+    def test_list_adds_the_loopback_names_for_the_health_check(self):
+        hosts = settings(allowed_hosts=" SubGen.example.com, *.lan ,192.168.1.20").allowed_host_list
+        assert hosts == ["subgen.example.com", "*.lan", "192.168.1.20", "localhost", "127.0.0.1", "[::1]"]
+
+    @pytest.mark.parametrize("bad", ["https://subgen.example.com", "subgen.example.com:8080", "example.com/x",
+                                     "*", "*.", ".example.com", "sub gen.lan"])
+    def test_urls_ports_and_bare_wildcards_are_refused(self, bad):
+        with pytest.raises(ValidationError, match="SUBGEN_ALLOWED_HOSTS"):
+            settings(allowed_hosts=bad)
+
+    def test_the_app_refuses_other_host_names(self, tmp_path):
+        """A fresh process: the check is set up when the app module is imported."""
+        script = (
+            "from fastapi.testclient import TestClient\n"
+            "from subgen.main import app\n"
+            "client = TestClient(app)\n"
+            "for host in ('subgen.example.com', 'tv.lan', 'localhost', '127.0.0.1:8080', 'evil.example'):\n"
+            "    print(host, client.get('/health', headers={'Host': host}).status_code)\n"
+        )
+        env = {**os.environ, "SUBGEN_ALLOWED_HOSTS": "subgen.example.com,*.lan",
+               "SUBGEN_CONFIG_DIR": str(tmp_path / "config"), "SUBGEN_MODEL_DIR": str(tmp_path / "models")}
+        result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True,
+                                timeout=120, check=True)
+        assert result.stdout.split() == [
+            "subgen.example.com", "200", "tv.lan", "200", "localhost", "200", "127.0.0.1:8080", "200",
+            "evil.example", "400",
+        ]
 
 
 class TestSettingsInTheUi:

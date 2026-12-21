@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import delete, select
 
 from . import __version__
@@ -111,6 +112,9 @@ app.mount("/static", StaticFiles(directory=static_path), name="static")
 for router in (auth, jobs, libraries, media, models, settings, subtitles, system):
     app.include_router(router.router)
 app.add_middleware(RequestGuard)
+if get_settings().allowed_host_list:
+    # Added last, so it runs first: a request for an unknown Host name gets 400 before anything else.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=get_settings().allowed_host_list, www_redirect=False)
 
 
 @app.exception_handler(RequestValidationError)

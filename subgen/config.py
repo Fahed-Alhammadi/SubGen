@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     media_root: Path = Path("/media")
     workspace_dir: Path | None = None
     trusted_proxies: str = "127.0.0.1"
+    # Optional: the host names the browser may use to reach SubGen (DNS-rebinding protection). Empty = any.
+    allowed_hosts: str = ""
     # None = automatic: cookies are marked Secure when the browser reached SubGen over HTTPS.
     secure_cookies: bool | None = None
     session_hours: int = 24
@@ -126,6 +128,20 @@ class Settings(BaseSettings):
                 ) from exc
         return value
 
+    @field_validator("allowed_hosts")
+    @classmethod
+    def host_list(cls, value: str) -> str:
+        for item in (part.strip() for part in value.split(",")):
+            if not item:
+                continue
+            name = item.removeprefix("*.")
+            if not name or any(char in name for char in "/:@ *?#") or name.startswith("."):
+                raise ValueError(
+                    f"SUBGEN_ALLOWED_HOSTS: '{item}' is not a host name such as subgen.example.com, "
+                    "*.example.com or 192.168.1.20 (no scheme, port or path)"
+                )
+        return value
+
     @field_validator("whisper_device")
     @classmethod
     def known_device(cls, value: str) -> str:
@@ -162,6 +178,12 @@ class Settings(BaseSettings):
     @property
     def workspace(self) -> Path:
         return self.workspace_dir or self.config_dir / "workspace"
+
+    @property
+    def allowed_host_list(self) -> list[str]:
+        """The allowed Host names, plus the loopback names the container's health check uses. Empty = any host."""
+        hosts = [item.strip().lower() for item in self.allowed_hosts.split(",") if item.strip()]
+        return [*dict.fromkeys([*hosts, "localhost", "127.0.0.1", "[::1]"])] if hosts else []
 
     @property
     def proxy_networks(self) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
