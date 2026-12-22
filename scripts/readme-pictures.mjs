@@ -40,11 +40,13 @@ const render = async (p, html, file) => {
 
 // Header: a media timeline under the three things SubGen does, beside the Overview's "Now" panel.
 // The waveform is drawn from a fixed formula, so the picture is the same on every run.
+// The playhead matches the Overview screenshot beside it: 0:55 of a 1:39 film.
+const PH = Math.round(24 + (55 / 99) * 1232)
 const bars = []
 for (let i = 0; i < 158; i++) {
   const x = 24 + i * 8
   const h = 6 + Math.round(Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11) + Math.sin(i * 1.7) * 0.35) * 34)
-  bars.push(`<rect x="${x}" y="${478 - h / 2}" width="4" height="${h}" rx="2" fill="${x < 560 ? '#6ea2ff' : '#3a3a42'}"/>`)
+  bars.push(`<rect x="${x}" y="${478 - h / 2}" width="4" height="${h}" rx="2" fill="${x < PH ? '#6ea2ff' : '#3a3a42'}"/>`)
 }
 const ticks = []
 for (let x = 24; x <= 1256; x += 22) ticks.push(`<path d="M${x} 516V${(x - 24) % 154 === 0 ? 506 : 511}" stroke="#4a4a52" stroke-width="1.5"/>`)
@@ -58,9 +60,9 @@ svg{position:absolute;inset:0}
 .n{position:absolute;left:600px;top:118px;width:652px;height:242px;border-radius:14px;border:1px solid #2e2e34;overflow:hidden;box-shadow:0 30px 80px -20px #000}
 .n img{position:absolute;width:1152px;left:-218px;top:-100px}
 .t{position:absolute;top:524px;font-family:Mono;font-size:13px;color:#71717a}
-.ph{position:absolute;left:546px;top:442px;font-family:Mono;font-size:13px;font-weight:700;color:#09090b;background:#f4f4f5;border-radius:5px;padding:2px 6px}
+.ph{position:absolute;font-family:Mono;font-size:13px;font-weight:700;color:#09090b;background:#f4f4f5;border-radius:5px;padding:2px 6px}
 </style>
-<div id="c"><svg viewBox="0 0 1280 560" fill="none">${bars.join('')}${ticks.join('')}<path d="M560 452V516" stroke="#f4f4f5" stroke-width="2"/></svg>
+<div id="c"><svg viewBox="0 0 1280 560" fill="none">${bars.join('')}${ticks.join('')}<path d="M${PH} 452V516" stroke="#f4f4f5" stroke-width="2"/></svg>
 <div class="b"><img src="${url('Website/favicon.svg')}" width="44" alt="">SubGen</div>
 <div class="v">
 <div><strong>Hear<i>.</i></strong><p>Whisper turns speech into text, on your server</p></div>
@@ -68,8 +70,8 @@ svg{position:absolute;inset:0}
 <div><strong>Write<i>.</i></strong><p>SRT, ASS or WebVTT beside every video</p></div>
 </div>
 <div class="n"><img src="${shot('dashboard')}" alt=""></div>
-<span class="ph" style="left:538px;top:426px">0:58</span>
-<span class="t" style="left:24px">0:00</span><span class="t" style="left:640px">1:05</span><span class="t" style="left:1214px">2:10</span>
+<span class="ph" style="left:${PH - 22}px;top:426px">0:55</span>
+<span class="t" style="left:24px">0:00</span><span class="t" style="left:618px">0:49</span><span class="t" style="left:1214px">1:39</span>
 </div>`, 'header.png')
 
 // Feature pictures. The screenshots are 1440 x 900 CSS pixels; the sidebar takes the first 232.

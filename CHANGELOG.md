@@ -15,7 +15,7 @@ Sections marked **Before you update** need an action from you. Each version also
 **Documentation.** The README is short again and the details moved to guides in [docs/](docs/README.md): installing,
 everyday use, models and translation, settings, and how it works. New on GitHub: a contributing guide, a support
 page with the usual problems, a code of conduct, and forms for bug reports and suggestions. Nothing changes in the
-app.
+app. All screenshots on GitHub and the website are new, from 0.9.10.
 
 ## 0.9.10 (2026-12-21)
 
