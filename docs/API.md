@@ -48,7 +48,7 @@ All endpoints are same-origin JSON unless noted. The web UI is the only intended
 - `options`: per-job overrides (see `POST /api/media/{id}/generate`).
 
 ### Language
-`{"code": "ar", "name": "Arabic", "translation": true, "whisper": true}` — `translation` means the local
+`{"code": "ar", "name": "Arabic", "translation": true, "whisper": true}`. `translation` means the local
 Hugging Face (NLLB) provider supports it; `whisper` means Whisper can transcribe it.
 
 ## Session
@@ -195,7 +195,7 @@ and returns their ids. Existing sidecars are overwritten when the job completes.
 | PUT | `/api/subtitles/{job_id}` | `[Cue]` | `{ok}` |
 | GET | `/api/subtitles/{job_id}/download` | – | file attachment |
 
-`Cue` = `{"start_ms": 1000, "end_ms": 2500, "text": "Line one\nLine two"}` — `\n` separates lines.
+`Cue` = `{"start_ms": 1000, "end_ms": 2500, "text": "Line one\nLine two"}`. `\n` separates lines.
 Validation: at least one cue, `0 ≤ start_ms < end_ms`, text ≤ 4000 chars, ≤ 20000 cues. Cues are saved sorted
 by start.
 

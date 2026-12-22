@@ -485,7 +485,7 @@ h3 { font-size: 1.375rem; letter-spacing: -.01em; line-height: 1.25; }
 /* ---------- Links strip ---------- */
 .resources { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 @media (min-width: 720px) { .resources { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1020px) { .resources { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1020px) { .resources { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .resources a { display: block; padding: 24px; background: var(--surface); text-decoration: none; transition: background-color var(--fast) var(--ease); }
 .resources a:hover { background: var(--surface-2); }
 .resources b { display: block; font-size: 1rem; font-weight: 500; margin-bottom: 4px; }

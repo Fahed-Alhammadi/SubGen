@@ -42,7 +42,7 @@
   <main id="main" class="wrap">
     <article class="prose">
       <h1>Privacy policy</h1>
-      <p class="updated">Last updated 12 November 2026</p>
+      <p class="updated">Last updated 22 December 2026</p>
       <p><strong>SubGen is self-hosted software.</strong> You run it on your own server, and the author does not operate any service that your copy of SubGen reports to. This page covers both this website and the SubGen application.</p>
 
       <h2>This website</h2>
@@ -57,7 +57,7 @@
       <ul>
         <li><strong>No telemetry.</strong> SubGen collects no analytics, usage statistics, crash reports or personal data, and does not contact the author.</li>
         <li><strong>Your media stays on your server.</strong> Audio is extracted, transcribed and translated inside your container using models stored on your disk.</li>
-        <li><strong>Models download only when you ask.</strong> SubGen contacts Hugging Face only when an administrator installs a model or searches for one in the Model vault. Jobs never download models on their own.</li>
+        <li><strong>Models come only from Hugging Face.</strong> SubGen contacts Hugging Face only when an administrator searches for or installs a model, when a selected model is missing (the two default models on first start), and once for an OPUS-MT model installed before version 0.9.9, to fetch a safer copy of its weights. Jobs never download a new model.</li>
         <li><strong>External providers are your choice.</strong> If an administrator configures an Ollama or LibreTranslate URL, subtitle text is sent to that address for translation. Nothing is sent to any outside service unless you enter its URL.</li>
         <li><strong>Data you keep.</strong> The application database stores your libraries, settings, job history, the audit log and session records on your server under <code>/config</code>. Studio uploads are deleted automatically after the retention period you set.</li>
         <li><strong>Sign-in.</strong> The single administrator account is configured through environment variables. Session cookies are used only to keep you signed in and to protect requests against cross-site forgery.</li>
@@ -81,7 +81,7 @@
         <ul class="footer-links">
           <li><a href="https://github.com/Fahed-Alhammadi/SubGen">GitHub</a></li>
           <li><a href="https://github.com/Fahed-Alhammadi/SubGen/pkgs/container/subgen">Container image</a></li>
-          <li><a href="https://github.com/Fahed-Alhammadi/SubGen#readme">Documentation</a></li>
+          <li><a href="https://github.com/Fahed-Alhammadi/SubGen/blob/main/docs/README.md">Documentation</a></li>
           <li><a href="https://github.com/Fahed-Alhammadi/SubGen/blob/main/LICENSE">License</a></li>
           <li><a href="privacy.html" aria-current="page">Privacy</a></li>
         </ul>
