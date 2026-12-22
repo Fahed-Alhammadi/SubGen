@@ -1,0 +1,61 @@
+name: Bug report
+description: Something does not work as it should, or a subtitle came out wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. Please leave out passwords, tokens, personal data and your media files.
+        **For a security problem, do not go on here:** [report it privately](https://github.com/Fahed-Alhammadi/SubGen/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Version of SubGen
+      description: On the System page, or in `docker logs subgen | grep started`.
+      placeholder: "0.9.10"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you get instead? For a subtitle problem, paste the few cues that are wrong and say what is said in the film at that time.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: |
+        1. Add a library with ...
+        2. Generate English subtitles for a file that ...
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where is it?
+      options:
+        - Transcription (missing, wrong or invented lines)
+        - Timing (subtitles early, late or overlapping)
+        - Translation
+        - Libraries and scanning
+        - Studio, queue or subtitle editor
+        - Models
+        - Sign-in and settings
+        - Installing, updating or the container
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: around
+    attributes:
+      label: What is around it?
+      description: CPU or NVIDIA GPU (and driver version), the Whisper and translation models in use, the host system, a reverse proxy if there is one, and the browser for interface problems.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: The error from the job's details in the Queue, and the lines around it from `docker logs subgen`.
+      render: text

@@ -10,6 +10,13 @@ docker compose pull && docker compose up -d
 Sections marked **Before you update** need an action from you. Each version also has a
 [release page](https://github.com/Fahed-Alhammadi/SubGen/releases) with the full notes.
 
+## Unreleased
+
+**Documentation.** The README is short again and the details moved to guides in [docs/](docs/README.md): installing,
+everyday use, models and translation, settings, and how it works. New on GitHub: a contributing guide, a support
+page with the usual problems, a code of conduct, and forms for bug reports and suggestions. Nothing changes in the
+app.
+
 ## 0.9.10 (2026-12-21)
 
 **Optional allowed host names, and HSTS advice.** No change in subtitles, settings or the files you edit.
@@ -161,8 +168,8 @@ required.
   limits moved to **Settings** and apply without a restart.
 
 **Before you update:** nothing is required; old compose and `.env` files keep working. To move to the short files,
-see *Upgrading from 0.7 or earlier* in the [README](README.md). If SubGen ran as root before, subtitles it wrote stay
-owned by root; the README has a command to fix them.
+see *Upgrading from 0.7 or earlier* in the [install guide](docs/guides/install.md#upgrading-from-07-or-earlier). If SubGen ran as root before, subtitles it wrote stay
+owned by root; the guide has a command to fix them.
 
 ## 0.7.0 (2026-11-13)
 
