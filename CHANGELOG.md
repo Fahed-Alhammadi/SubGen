@@ -12,6 +12,18 @@ Sections marked **Before you update** need an action from you. Each version also
 
 ## Unreleased
 
+## 0.9.11 (2026-12-23)
+
+**Dependency updates and new guides.** No change in subtitles, settings or the files you edit.
+
+**Sturdier model downloads.** huggingface-hub 2.8.0 picks up a model download where it stopped when the connection
+breaks, instead of failing.
+
+**Stricter form parsing.** python-multipart 0.0.37 rejects malformed form data more strictly and handles hostile input
+faster. SubGen uses it for sign-in and for restoring a backup.
+
+**Other updates.** FastAPI 0.168.3, uvicorn 0.58.0 and transformers 5.27.1.
+
 **Documentation.** The README is short again and the details moved to guides in [docs/](docs/README.md): installing,
 everyday use, models and translation, settings, and how it works. New on GitHub: a contributing guide, a support
 page with the usual problems, a code of conduct, and forms for bug reports and suggestions. Nothing changes in the

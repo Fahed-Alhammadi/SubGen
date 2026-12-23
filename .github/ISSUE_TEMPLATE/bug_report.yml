@@ -12,7 +12,7 @@ body:
     attributes:
       label: Version of SubGen
       description: On the System page, or in `docker logs subgen | grep started`.
-      placeholder: "0.9.10"
+      placeholder: "0.9.11"
     validations:
       required: true
   - type: textarea

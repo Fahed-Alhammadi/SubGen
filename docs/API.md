@@ -270,7 +270,7 @@ keys (so secrets need not be resent).
 
 `GET /api/system` →
 ```json
-{"version": "0.9.10", "platform": "Linux-…", "python": "3.14.4", "ffmpeg": "8.0.1-3ubuntu2",
+{"version": "0.9.11", "platform": "Linux-…", "python": "3.14.4", "ffmpeg": "8.0.1-3ubuntu2",
  "device_mode": "auto", "compute_type": "auto",
  "gpus": [{"name": "NVIDIA RTX 4090", "memory_total": 25757220864, "memory_used": 1200000000}],
  "disks": [{"label": "Models", "path": "/models", "total": 0, "free": 0},
