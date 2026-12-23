@@ -181,8 +181,7 @@ A restore is checked, then applied on restart. Media, subtitles and models are n
 
 </details>
 
-The pictures use sample films. Settings and About come from SubGen 0.9.8; the others from 0.7, so their sidebar still
-shows that version. Those pages have not changed in a way you would see since then.
+The pictures come from SubGen 0.9.10 with sample films.
 
 ## Development
 

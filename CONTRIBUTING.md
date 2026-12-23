@@ -90,7 +90,7 @@ subgen/
 docker/entrypoint.sh   Container start: hand /config and /models to PUID/PGID, drop root
 tests/                 pytest suite
 docs/                  Guides, API reference, README pictures (docs/assets)
-scripts/               readme-pictures.mjs: makes docs/assets from the screenshots
+scripts/               screenshots.mjs (app screenshots) and readme-pictures.mjs (docs/assets)
 Website/               Project website (GitHub Pages)
 ```
 
@@ -100,10 +100,23 @@ with PyTorch (NLLB-200, M2M100, Marian/OPUS-MT), or Ollama and LibreTranslate ov
 `linux/amd64`, with CUDA 13 libraries from the PyTorch wheels for translation and CUDA 12 cuBLAS and cuDNN for
 faster-whisper.
 
-## README pictures
+## Screenshots and README pictures
 
-The pictures in `docs/assets/` are made from `screenshots/web/` by `scripts/readme-pictures.mjs`. After new
-screenshots, run it again (the command is at the top of the script).
+The screenshots come from a real SubGen with sample films, never a real library:
+
+1. Make a few short films with spoken English and French (any text-to-speech voice) as MP4 with VP9 video and
+   Opus audio. Chromium, which takes the screenshots, does not play H.264. Put them in `media/movies/` and
+   `media/series/<show>/`, and one more file for Studio in `upload/`.
+2. Start the released image with those folders mounted (`/media`, and the Studio file at `/demo/upload`), a
+   throwaway password and `SUBGEN_SECURE_COOKIES=false`, published on `127.0.0.1:18080`.
+3. In the Playwright image (`mcr.microsoft.com/playwright`, host network, `playwright-core` installed in it):
+   `node scripts/screenshots.mjs setup`, then `node scripts/screenshots.mjs shots`. The first adds the libraries,
+   scans, uploads and waits for the jobs; the second takes every page in dark, light and phone widths, and
+   copies the website's set into `Website/assets/screenshots/`.
+4. `node scripts/readme-pictures.mjs` makes `docs/assets/` from the new screenshots (the command is at the top of
+   the script).
+
+Remove the test container with its volumes afterwards.
 
 ## License
 
