@@ -32,7 +32,7 @@ To build the image yourself: `docker build -t subgen:local .` It is `linux/amd64
 
 ## Check your change
 
-CI runs these on every push and pull request. Run them first:
+CI runs these on every push and pull request that changes more than texts and pictures. Run them first:
 
 ```bash
 .venv/bin/ruff check .

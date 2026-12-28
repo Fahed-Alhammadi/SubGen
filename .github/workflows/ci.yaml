@@ -1,10 +1,23 @@
-# Every push to main / pull request: lint (ruff), the pytest suite, compose file, entrypoint (shellcheck), Dockerfile
+# Every push to main / pull request that changes more than texts and pictures: lint (ruff), the pytest suite, compose file, entrypoint (shellcheck), Dockerfile
 # check, and a dependency audit. The audit also runs weekly for new advisories and opens an issue when it finds one.
 name: CI
 on:
+  # Texts, pictures and the website start nothing: no test reads them. Everything else does, also a new kind of file
+  # and LICENSE (the app shows it, and a test compares the two). A release needs a run on its commit: container.yaml.
   pull_request:
+    branches: [main]
+    paths-ignore: &texts
+      - "*.md"
+      - "docs/**"
+      - "Website/**"
+      - "screenshots/**"
+      - "scripts/screenshots.mjs"
+      - "scripts/readme-pictures.mjs"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/PULL_REQUEST_TEMPLATE.md"
   push:
     branches: [main]
+    paths-ignore: *texts
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:

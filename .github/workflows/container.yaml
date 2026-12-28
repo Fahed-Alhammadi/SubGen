@@ -9,11 +9,46 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
-  id-token: write
-  attestations: write
 jobs:
+  # A release is built only from a commit whose CI passed. It waits for that run instead of running the tests again;
+  # a failed or missing run stops the release before anything is built.
+  ci-passed:
+    name: CI passed on this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          for i in $(seq 1 40); do
+            # Not the weekly run: it only checks the dependencies.
+            state="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml/runs?head_sha=$SHA" \
+              --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")]
+                    | if any(.conclusion == "success") then "passed"
+                      elif any(.status != "completed") then "running"
+                      elif length > 0 then "failed" else "none" end')" || state=unknown
+            case "$state" in
+              passed) echo "CI passed on $SHA"; exit 0 ;;
+              failed) echo "::error::CI failed on $SHA. Fix it, push, and tag the commit whose CI passed."; exit 1 ;;
+              none) if [ "$i" -ge 10 ]; then
+                      echo "::error::No CI run for $SHA (a change of only texts starts none). Start CI by hand on main, then run this again."; exit 1
+                    fi ;;
+            esac
+            echo "CI on $SHA: $state, checking again in 30 s"
+            sleep 30
+          done
+          echo "::error::CI on $SHA did not finish in 20 minutes"; exit 1
+
   publish:
+    needs: ci-passed
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
     runs-on: ubuntu-latest
     timeout-minutes: 60 # a stuck step ends here instead of holding a runner for six hours
     steps:
@@ -43,8 +78,9 @@ jobs:
           platforms: linux/amd64
           outputs: type=image,name=ghcr.io/fahed-alhammadi/subgen,push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # From nothing: what is published never depends on an older build, and the system packages are of today.
+          no-cache: true
+          pull: true
           provenance: mode=max
           sbom: true
       - name: Smoke test the candidate
