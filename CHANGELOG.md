@@ -12,6 +12,20 @@ Sections marked **Before you update** need an action from you. Each version also
 
 ## Unreleased
 
+## 0.9.12 (2026-12-30)
+
+**Security fix for the sign-in page.** No change in subtitles, settings or the files you edit. Updating is recommended.
+
+**Sign-in link that led to another site.** A specially made link to your SubGen's sign-in page could send you on to another
+website after you signed in. Someone had to get you to open that link first. The page now returns only to SubGen's own
+pages. Versions 0.5.0 to 0.9.11 are affected.
+
+**Safer releases.** SubGen's code is now scanned for security mistakes every week with CodeQL, which found this one. Before a
+new image gets its version number, it is started on the data of the version before and makes a real subtitle.
+
+**Other updates.** FastAPI 0.170.8 and huggingface-hub 2.9.0. CTranslate2, the engine that runs Whisper, stays at 4.9.4, the
+version in 0.9.11.
+
 ## 0.9.11 (2026-12-23)
 
 **Dependency updates and new guides.** No change in subtitles, settings or the files you edit.
