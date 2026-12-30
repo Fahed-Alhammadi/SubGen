@@ -1,0 +1,40 @@
+# CodeQL looks for security mistakes in our own code, once a week and by hand. It holds up nothing: the results are under
+# Security → Code scanning. It covers every language in the repository that CodeQL knows.
+# GitHub's own "default setup" must stay off: the two can't run together.
+name: CodeQL
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 4 * * 3"
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+# Read-only token by default; the job asks for the one right it needs to store its results.
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: ${{ matrix.language }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python]
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
