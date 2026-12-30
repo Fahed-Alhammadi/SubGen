@@ -47,7 +47,7 @@ jobs:
       - run: pip install "$(grep -o '"ruff==[0-9.]*"' pyproject.toml | tr -d '"')"
       - run: ruff check .
       - run: cp .env.example .env && docker compose config --quiet
-      - run: shellcheck docker/entrypoint.sh
+      - run: shellcheck docker/entrypoint.sh scripts/check-update.sh
       - run: docker build --check .
 
   pytest:
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - run: pip install uv==0.13.7 pip-audit==2.10.1
+      - run: pip install uv==0.14.0 pip-audit==2.10.1
       # Resolve the exact versions the image installs (Linux x86_64, Python 3.14) without downloading them: torch
       # alone is several GB. pip-audit then checks that list against the PyPI/OSV advisory database.
       - run: >-

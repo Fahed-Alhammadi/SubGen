@@ -90,7 +90,8 @@ subgen/
 docker/entrypoint.sh   Container start: hand /config and /models to PUID/PGID, drop root
 tests/                 pytest suite
 docs/                  Guides, API reference, README pictures (docs/assets)
-scripts/               screenshots.mjs (app screenshots) and readme-pictures.mjs (docs/assets)
+scripts/               screenshots.mjs (app screenshots), readme-pictures.mjs (docs/assets), and check-update.sh
+                       (a release starts on the data of the version before)
 Website/               Project website (GitHub Pages)
 ```
 

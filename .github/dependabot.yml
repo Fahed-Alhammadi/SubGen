@@ -14,6 +14,9 @@ updates:
       # catch that. Bump it by hand and check a job on an NVIDIA GPU; patch releases still come in the group.
       - dependency-name: torch
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Whisper's engine: every version changes GPU code, and CI has no GPU. Bump it by hand and check a job on an
+      # NVIDIA GPU.
+      - dependency-name: ctranslate2
     groups:
       python-minor:
         update-types: [minor, patch]
