@@ -1,10 +1,15 @@
 """Path-based app routes, default model handling and right-to-left subtitle output."""
 
+import json
+import re
+import shutil
+import subprocess
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 
-from subgen import models
+from subgen import main, models
 from subgen.segmentation import Cue
 from subgen.subtitles import read_subtitles, write_subtitles
 
@@ -29,10 +34,29 @@ class TestAppRoutes:
         assert client.get("/login").status_code == 200
         assert client.get("/health").json() == {"status": "ok"}
 
-    @pytest.mark.parametrize(("next_path", "expected"), [("/queue", "/queue"), ("//evil.example", "/"), ("https://x", "/")])
+    @pytest.mark.parametrize(("next_path", "expected"), [
+        ("/queue", "/queue"), ("//evil.example", "/"), ("https://x", "/"), ("/\\evil.example", "/"),
+        # A browser drops a raw tab or line break and would then read "//evil.example": they must stay encoded.
+        ("/\t/evil.example", "/%09/evil.example"), ("/\n/evil.example", "/%0A/evil.example"),
+    ])
     def test_login_page_redirects_to_safe_next_when_signed_in(self, auth_client, next_path, expected):
         response = auth_client.get("/login", params={"next": next_path}, follow_redirects=False)
         assert response.headers["location"] == expected
+
+    @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+    @pytest.mark.parametrize(("next_path", "expected"), [
+        ("/queue?status=failed", "https://subgen.example/queue?status=failed"), ("/editor/12", "https://subgen.example/editor/12"),
+        ("", "https://subgen.example/"), ("queue", "/"), ("//evil.example", "/"), ("/\\evil.example", "/"), ("/\t/evil.example", "/"),
+        ("/\n/evil.example", "/"), ("/\t\\evil.example", "/"), ("https://evil.example", "/"), ("javascript:alert(1)", "/"),
+        ("//", "/"), ("/.//evil.example", "https://subgen.example//evil.example"),
+    ])
+    def test_sign_in_page_returns_only_to_this_site(self, next_path, expected):
+        source = (Path(main.__file__).parent / "static/js/login.js").read_text(encoding="utf-8")
+        function = re.search(r"^function destination\(\) \{.*?^\}", source, re.MULTILINE | re.DOTALL).group(0)
+        location = {"origin": "https://subgen.example", "search": f"?next={quote(next_path)}"}
+        script = f"const window = {{ location: {json.dumps(location)} }};\n{function}\nprocess.stdout.write(destination());"
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30, check=True)
+        assert result.stdout == expected
 
 
 def install(kind: str, repo_id: str) -> None:

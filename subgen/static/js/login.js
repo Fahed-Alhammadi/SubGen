@@ -33,10 +33,20 @@ function showStep(name) {
   }
 }
 
-/** Return to the page the user asked for before signing in (same-site paths only). */
+/**
+ * Return to the page the user asked for before signing in (same-site only). The browser's own parser decides: it drops
+ * tabs and line breaks and reads "\" as "/", so a check of the text alone lets "/<tab>/host" through. The full address is
+ * returned, because the path alone can start with "//" and would then name another site.
+ */
 function destination() {
   const next = new URLSearchParams(window.location.search).get('next') || '/';
-  return next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
+  try {
+    const url = new URL(next, window.location.origin);
+    if (next.startsWith('/') && url.origin === window.location.origin) return url.href;
+  } catch {
+    // Not an address: go to the start page.
+  }
+  return '/';
 }
 
 async function post(path, fields) {
