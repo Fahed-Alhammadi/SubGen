@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks a built image the way an existing install meets it: the version before writes the data, then the new image starts
-# on it. Used by container.yaml before the release tags are set; also runs by hand on a Linux machine with Docker.
+# on it. Used by ci.yaml before the release tags are set; also runs by hand on a Linux machine with Docker.
 #
 #   scripts/check-update.sh <image before> <new image> <expected new version>
 #
