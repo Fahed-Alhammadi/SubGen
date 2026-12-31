@@ -21,7 +21,6 @@ on:
       # The other workflows: nothing here reads them.
       - ".github/workflows/pages.yaml"
       - ".github/workflows/codeql.yaml"
-      - ".github/workflows/nvidia-smoke.yaml"
   push:
     branches: [main]
     tags: ["v*.*.*"]
