@@ -1,3 +1,4 @@
+# The website's own workflow: publishes Website/ to GitHub Pages. A change there starts nothing else.
 name: Publish website
 on:
   push:
