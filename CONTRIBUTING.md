@@ -42,6 +42,8 @@ CI runs these on every push and pull request that changes more than texts and pi
 If you changed the container: `shellcheck docker/entrypoint.sh`, `docker build --check .`, and
 `cp .env.example .env && docker compose config --quiet`.
 
+Every pull request ends with one check, `CI passed`. It must be green before a merge.
+
 CI has no GPU. If your change touches the NVIDIA path, say in the pull request whether you could try it on a GPU.
 
 ## What a good pull request looks like
