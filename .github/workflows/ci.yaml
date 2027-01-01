@@ -150,7 +150,7 @@ jobs:
 
   # The one check main asks for before a merge (ruleset "CI passed before a merge"), so auto-merge waits for the tests.
   # A new job that checks pull requests must be added to `needs`.
-  # The owner's direct pushes to main go past that ruleset and are tested by the push itself.
+  # Nobody goes past that ruleset: GitHub refuses a direct push to main, so every change is a pull request.
   ci-passed:
     name: CI passed
     needs: [changes, test, pytest, audit]
