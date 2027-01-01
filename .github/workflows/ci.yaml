@@ -1,15 +1,21 @@
 # The one workflow of SubGen's container, from a change to its release. The website has its own (pages.yaml).
 # - Push to main or pull request: lint, tests and dependency audit, unless only texts, pictures or the website changed.
+#   A pull request always ends with "CI passed", the one check main asks for.
 # - Version tag: the same checks on the tagged files, then the image is built, checked and published.
 # - Every week: only the audit, for new advisories; it opens an issue when it finds one.
 name: CI
 on:
-  # Texts, pictures and the website start nothing: no test reads them. Everything else does, also a new kind of file
-  # and LICENSE (the app shows it, and a test compares the two). A tag always runs everything: GitHub does not look at
-  # paths there.
+  # Every pull request starts this, because main asks for "CI passed" before a merge; the job "changes" keeps the
+  # checks out of one that changes only what the list below names.
   pull_request:
     branches: [main]
-    paths-ignore: &texts
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+    # Texts, pictures and the website start nothing: no test reads them. Everything else does, also a new kind of file
+    # and LICENSE (the app shows it, and a test compares the two). A tag always runs everything: GitHub does not look at
+    # paths there. The job "changes" reads this list too: one pattern in quotes per line.
+    paths-ignore:
       - "*.md"
       - "docs/**"
       - "Website/**"
@@ -21,10 +27,6 @@ on:
       # The other workflows: nothing here reads them.
       - ".github/workflows/pages.yaml"
       - ".github/workflows/codeql.yaml"
-  push:
-    branches: [main]
-    tags: ["v*.*.*"]
-    paths-ignore: *texts
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
@@ -40,8 +42,33 @@ permissions:
   contents: read
 
 jobs:
+  # Does a pull request change more than texts, pictures and the website? Always yes for a push, a tag and the weekly
+  # audit. It is never skipped: GitHub would then skip the release jobs behind it too.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the pull request merged into main, and main itself
+          persist-credentials: false
+      - id: look
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            mapfile -t texts < <(sed -n '/^    paths-ignore:/,/^  [a-z]/s/^      - "\(.*\)"$/:(exclude,glob)\1/p' .github/workflows/ci.yaml)
+            files="$(git diff --no-renames --name-only HEAD^1 HEAD -- . "${texts[@]}")"
+            echo "Changed besides texts: ${files:-nothing}"
+            [ -n "$files" ] || code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   test:
-    if: github.event_name != 'schedule'
+    needs: changes
+    if: github.event_name != 'schedule' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15 # a stuck step ends here instead of holding a runner for six hours
     steps:
@@ -60,7 +87,8 @@ jobs:
       - run: docker build --check .
 
   pytest:
-    if: github.event_name != 'schedule'
+    needs: changes
+    if: github.event_name != 'schedule' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15 # a stuck step ends here instead of holding a runner for six hours
     steps:
@@ -83,6 +111,8 @@ jobs:
       - run: python -m pytest -q
 
   audit:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15 # a stuck step ends here instead of holding a runner for six hours
     permissions:
@@ -117,6 +147,28 @@ jobs:
           if [ "$open" != "0" ]; then echo "An audit issue is already open"; exit 0; fi
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
             --body "The weekly \`pip-audit\` of SubGen's Python dependencies found a vulnerability: $RUN_URL"
+
+  # The one check main asks for before a merge (ruleset "CI passed before a merge"), so auto-merge waits for the tests.
+  # A new job that checks pull requests must be added to `needs`.
+  ci-passed:
+    name: CI passed
+    needs: [changes, test, pytest, audit]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        # Only "success" counts. "skipped" is fine for a change of only texts, and nowhere else.
+        run: |
+          echo "code: $CODE, results: $RESULTS"
+          for result in $RESULTS; do
+            case "$CODE:$result" in
+              true:success | false:success | false:skipped) ;;
+              *) echo "::error::A check did not pass"; exit 1 ;;
+            esac
+          done
 
   # From here on only for a version tag, and only when every check above passed.
   #
